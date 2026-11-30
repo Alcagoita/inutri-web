@@ -1,0 +1,97 @@
+/* Brand and tone (CLAUDE.md): watermelon palette. Lime and salmon are never text colours on light backgrounds. */
+:root {
+  --rind: #1f5135;
+  --lime: #a8d13c;
+  --light-green: #ddefc8;
+  --salmon: #f28c7c;
+  --cream: #fbf6ee;
+  --seed: #2e2a26;
+  --honey: #f2c26b;
+  --light-salmon: #fce3dd;
+  --line: #d9d2c5;
+  --card-line: #e8e1d4;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--seed);
+  background: var(--cream);
+  font-size: 15px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cream); }
+a { color: var(--rind); }
+a:hover { color: var(--seed); }
+
+.page { min-height: 100vh; display: flex; flex-wrap: wrap; }
+
+.brand {
+  flex: 1 1 420px;
+  min-height: 320px;
+  background: var(--rind);
+  color: var(--cream);
+  padding: 56px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+}
+.brand-name { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 24px; }
+.brand-text { display: flex; flex-direction: column; gap: 14px; max-width: 460px; }
+.brand-title { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.brand-sub { margin: 0; font-size: 16px; line-height: 1.5; color: var(--light-green); }
+
+.side { flex: 1 1 420px; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.login { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+.login h1 { margin: 0; font-size: 28px; color: var(--rind); letter-spacing: -0.02em; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-row { display: flex; justify-content: space-between; align-items: baseline; }
+.field label { font-size: 14px; font-weight: 500; }
+.field-row a { font-size: 14px; }
+.field input {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  background: #fff;
+  color: var(--seed);
+}
+.field input:focus-visible, .login button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.login button {
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rind);
+  color: var(--cream);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notice { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--light-green); font-size: 14px; }
+
+.info {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.info svg { flex: none; }
+.info p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+.server { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--seed); opacity: 0.8; }
+.server .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.server-connected .dot { background: var(--lime); }
+.server-checking .dot, .server-not-configured .dot { background: var(--honey); }
+.server-unreachable .dot { background: var(--salmon); }
+
+@media (max-width: 520px) {
+  .brand { padding: 40px 24px; min-height: 0; }
+  .brand-title { font-size: 26px; }
+}

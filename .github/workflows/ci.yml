@@ -1,25 +1,40 @@
-# Installed by the framework setup. Unit tests on every PR and on pushes to main/develop.
+# Tests on every PR and on pushes to main/develop.
+# Keep the job name "test": the merge rules require it. It runs the website (npm) and the database (supabase/tests).
 name: ci
 on:
   pull_request:
   push:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # Website (web/): unit tests, type check and production build.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Install
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Website tests and build
+        working-directory: web
         run: |
-          if [ -f package-lock.json ]; then npm ci
-          elif [ -f package.json ]; then npm install
-          else echo "No package.json yet."; fi
-      - name: Unit tests
+          npm ci
+          npm test
+          npm run build
+
+      # Database (supabase/): migrations, seed and the pgTAP access-rule tests on a local Supabase.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Database tests
         run: |
-          if [ -f package.json ]; then npm test --if-present
-          else echo "No tests yet. Add them with the first ticket that has logic."; fi
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+          supabase test db
