@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://127.0.0.1:3000/palavra-passe", "https://*.pages.dev/palavra-passe"],
+    "additional_redirect_urls": ["https://127.0.0.1:3000"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -272,15 +272,16 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Brevo (EU) sends every email (INU-24). Keys come from the environment, never from this file:
-      // BREVO_SMTP_USER, BREVO_SMTP_KEY, BREVO_SENDER_EMAIL (a sender verified in Brevo).
+      // Custom SMTP sender: OFF for now (INU-24). Supabase's built-in sender is used: it only delivers to the
+      // Supabase project's team members (enough for testing). The real sender is chosen once the app has a name
+      // and a domain. To turn it on: "enabled": true and export SMTP_USER, SMTP_KEY, SMTP_SENDER_EMAIL.
       "smtp": {
-        "enabled": true,
-        "host": "smtp-relay.brevo.com",
+        "enabled": false,
+        "host": "",
         "port": 587,
-        "user": "env(BREVO_SMTP_USER)",
-        "pass": "env(BREVO_SMTP_KEY)",
-        "admin_email": "env(BREVO_SENDER_EMAIL)",
+        "user": "env(SMTP_USER)",
+        "pass": "env(SMTP_KEY)",
+        "admin_email": "env(SMTP_SENDER_EMAIL)",
         "sender_name": "inutri"
       },
 
@@ -293,10 +294,6 @@
         "recovery": {
           "subject": "Recuperar a palavra-passe",
           "content_path": "./supabase/templates/recovery.html"
-        },
-        "magic_link": {
-          "subject": "O teu código de entrada",
-          "content_path": "./supabase/templates/magic_link.html"
         }
       },
 

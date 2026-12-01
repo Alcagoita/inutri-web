@@ -35,11 +35,6 @@ jobs:
         with:
           version: latest
       - name: Database tests
-        # config.jsonc reads the Brevo SMTP settings from the environment; CI only needs placeholders (nothing is sent).
-        env:
-          BREVO_SMTP_USER: ci-placeholder
-          BREVO_SMTP_KEY: ci-placeholder
-          BREVO_SENDER_EMAIL: ci@example.invalid
         run: |
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
           supabase test db

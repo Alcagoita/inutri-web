@@ -9,12 +9,8 @@ The professional website and the database of inutri. The patient app and the pro
 Rules for people and AI sessions: [CLAUDE.md](CLAUDE.md).
 
 ## Emails (INU-24)
-Supabase sends every email through Brevo (EU). The settings are in `supabase/config.jsonc` (`auth.email.smtp` and `auth.email.template`); the texts are in `supabase/templates/` (invite, recovery, and the sign-in code as `magic_link`). They carry only a link or a code, never health data (`web/src/emails.test.ts` checks it).
+Supabase sends two emails to patients: the invite and the password recovery. Each carries a one-time code that the patient types in the app (decided 1 December 2026, INU-40: the password is set and recovered in the app, there is no web page for patients). The texts are in `supabase/templates/` and are wired in `supabase/config.jsonc` (`auth.email.template`). They carry only a code, never health data (`web/src/emails.test.ts` checks it).
 
-Set up by an owner, once per Supabase project (never in the repository):
-1. In Brevo: verify the sender address and create an SMTP key.
-2. Local or CI use: export `BREVO_SMTP_USER`, `BREVO_SMTP_KEY`, `BREVO_SENDER_EMAIL`.
-3. Hosted project: `npx supabase config push --project-ref <ref>` with those variables exported (test project first, production later).
-4. Supabase Auth → URL Configuration: add the `pages.dev` address and `/palavra-passe` to the redirect URLs, and set the Site URL to the website address.
+**Sender:** for now the built-in Supabase sender is used. It only delivers to the Supabase project's team members, which is enough for testing, and it is rate-limited. A real sender (any SMTP provider) needs a sending domain we own, so it is chosen once the app has a name and a domain. Then set `auth.email.smtp.enabled` to `true` and export `SMTP_USER`, `SMTP_KEY`, `SMTP_SENDER_EMAIL`. Hosted settings are pushed with `npx supabase config push --project-ref <ref>`.
 
-The page `/palavra-passe` (`web/src/PasswordPage.tsx`) is the only web page for patients: set the password from the invite or recovery link, or ask for a recovery email, then open the app.
+**Still open (see `docs/decisoes.md` in `inutri`):** a link in the email that opens the app (needs an https address we control), and confirming that Supabase accepts the code for invites.
