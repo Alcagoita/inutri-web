@@ -272,12 +272,12 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Custom SMTP sender: OFF for now (INU-24). Supabase's built-in sender is used: it only delivers to the
-      // Supabase project's team members (enough for testing). The real sender is chosen once the app has a name
-      // and a domain. To turn it on: "enabled": true and export SMTP_USER, SMTP_KEY, SMTP_SENDER_EMAIL.
+      // Brevo (EU) sends the emails (INU-24). The login, key and sender address come from the environment
+      // (supabase/.env locally, never committed): SMTP_USER, SMTP_KEY, SMTP_SENDER_EMAIL (a sender verified in
+      // Brevo). The sender is a temporary one until the app has a name and a domain; then it is changed there.
       "smtp": {
-        "enabled": false,
-        "host": "",
+        "enabled": true,
+        "host": "smtp-relay.brevo.com",
         "port": 587,
         "user": "env(SMTP_USER)",
         "pass": "env(SMTP_KEY)",

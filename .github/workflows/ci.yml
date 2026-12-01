@@ -35,6 +35,11 @@ jobs:
         with:
           version: latest
       - name: Database tests
+        # config.jsonc reads the SMTP settings from the environment; CI only needs placeholders (nothing is sent).
+        env:
+          SMTP_USER: ci-placeholder
+          SMTP_KEY: ci-placeholder
+          SMTP_SENDER_EMAIL: ci@example.invalid
         run: |
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
           supabase test db
