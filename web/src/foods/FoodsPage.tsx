@@ -13,6 +13,7 @@ import {
 import { INSA_SOURCE, INSA_TABLE, parseInsaWorkbook, type Sheet } from './insa'
 import {
   formatNumber,
+  isOptional,
   NUTRIENTS,
   SECTIONS,
   SECTION_LABEL,
@@ -20,11 +21,24 @@ import {
   SUPERMARKETS,
   SUPERMARKET_LABEL,
   type Food,
+  type Nutrients,
   type Section,
   type Supermarket,
 } from './model'
 import { OWN_TABLE_HELP, parseOwnTable } from './ownTable'
 import { FoodsError, type FoodsRepository } from './repository'
+
+/** Short column titles; the full name is in each title's tooltip. */
+const COLUMN_TITLE: Record<keyof Nutrients, string> = {
+  kcal: 'kcal',
+  protein_g: 'Proteína',
+  carbs_g: 'Hidratos',
+  sugars_g: 'Açúcares',
+  fat_g: 'Gordura',
+  saturated_fat_g: 'Saturada',
+  fibre_g: 'Fibra',
+  calcium_mg: 'Cálcio (mg)',
+}
 
 /** Rows drawn at once; the search finds the rest. */
 export const MAX_ROWS = 200
@@ -298,11 +312,11 @@ export function FoodsPage({
                     <tr>
                       <th scope="col">Alimento</th>
                       <th scope="col">Secção</th>
-                      <th scope="col" className="num">kcal</th>
-                      <th scope="col" className="num">Proteína</th>
-                      <th scope="col" className="num">Hidratos</th>
-                      <th scope="col" className="num">Gordura</th>
-                      <th scope="col" className="num">Fibra</th>
+                      {NUTRIENTS.map((k) => (
+                        <th key={k} scope="col" className="num" title={NUTRIENT_LABEL[k]}>
+                          {COLUMN_TITLE[k]}
+                        </th>
+                      ))}
                       <th scope="col">Onde encontro</th>
                       <th scope="col">Origem</th>
                       <th scope="col">
@@ -349,7 +363,7 @@ export function FoodsPage({
             <p className="muted">
               {editing?.source === 'insa'
                 ? `Alimento da tabela do INSA v${INSA_TABLE.version}. Se mudar o nome, a secção ou os valores, passa a "Editado por si" e uma nova importação não o altera.`
-                : 'Escreva os valores por 100 g, por exemplo do rótulo.'}
+                : 'Escreva os valores por 100 g, por exemplo do rótulo. Açúcares, saturada e cálcio podem ficar sem valor.'}
             </p>
             <form onSubmit={onSave} noValidate>
               <div className="field">
@@ -388,6 +402,7 @@ export function FoodsPage({
                     <input
                       id={`food-${k}`}
                       inputMode="decimal"
+                      placeholder={isOptional(k) ? 'Sem valor' : undefined}
                       value={form[k]}
                       aria-invalid={!!errors[k]}
                       aria-describedby={errors[k] ? `food-${k}-error` : undefined}

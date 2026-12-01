@@ -1,5 +1,5 @@
 import { validateForm, NUTRIENT_LABEL } from './form'
-import { normalize, SECTIONS, SECTION_LABEL, type FoodDraft, type Nutrients, type Section } from './model'
+import { normalize, NUTRIENTS, SECTIONS, SECTION_LABEL, type FoodDraft, type Nutrients, type Section } from './model'
 import type { Sheet } from './insa'
 
 // Column titles the professional may use (compared without accents or case).
@@ -7,16 +7,19 @@ const COLUMNS = {
   name: (t: string) => t.startsWith('nome') || t === 'alimento',
   kcal: (t: string) => t.includes('kcal') || (t.startsWith('energia') && !t.includes('kj')),
   protein_g: (t: string) => t.startsWith('prote'),
-  carbs_g: (t: string) => t.startsWith('hidratos') || t.startsWith('carboidratos'),
-  fat_g: (t: string) => t.startsWith('gordura') || t.startsWith('lipidos'),
+  carbs_g: (t: string) => (t.startsWith('hidratos') || t.startsWith('carboidratos')) && !t.includes('acucar'),
+  sugars_g: (t: string) => t.includes('acucar'),
+  fat_g: (t: string) => (t.startsWith('gordura') || t.startsWith('lipidos')) && !t.includes('saturad'),
+  saturated_fat_g: (t: string) => t.includes('saturad'),
   fibre_g: (t: string) => t.startsWith('fibra'),
+  calcium_mg: (t: string) => t.startsWith('calcio'),
   section: (t: string) => t.startsWith('seccao') || t.startsWith('secao'),
 } as const
 type Column = keyof typeof COLUMNS
 const REQUIRED: Column[] = ['name', 'kcal', 'protein_g', 'carbs_g', 'fat_g']
 
 export const OWN_TABLE_HELP =
-  'Uma linha por alimento, com valores por 100 g. Colunas: Nome, Energia (kcal), Proteína, Hidratos, Gordura; Fibra e Secção são opcionais.'
+  'Uma linha por alimento, com valores por 100 g. Colunas: Nome, Energia (kcal), Proteína, Hidratos, Gordura; Açúcares, Saturada, Fibra, Cálcio (mg) e Secção são opcionais.'
 
 export type OwnTableResult =
   | { ok: true; foods: FoodDraft[]; skipped: string[] }
@@ -60,11 +63,7 @@ export function parseOwnTable(sheets: Sheet[], existingNames: Iterable<string>):
       const checked = validateForm({
         name: value('name'),
         section: sectionFrom(value('section')),
-        kcal: value('kcal'),
-        protein_g: value('protein_g'),
-        carbs_g: value('carbs_g'),
-        fat_g: value('fat_g'),
-        fibre_g: value('fibre_g'),
+        ...(Object.fromEntries(NUTRIENTS.map((k) => [k, value(k)])) as Record<keyof Nutrients, string>),
         supermarkets: [],
       })
       if (!checked.draft) {

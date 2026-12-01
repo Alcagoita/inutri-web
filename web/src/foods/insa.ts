@@ -1,4 +1,4 @@
-import { normalize, toNumber, type InsaFood, type Section } from './model'
+import { isOptional, normalize, NUTRIENTS, toNumber, type InsaFood, type Nutrients, type Section } from './model'
 
 /**
  * The INSA table the website imports: the one place that names its version (INU-9).
@@ -59,9 +59,12 @@ const COLUMNS = {
   level2: (t: string) => t === 'nivel 2',
   kcal: (t: string) => t.startsWith('energia') && t.includes('[kcal]'),
   fat_g: (t: string) => t.startsWith('lipidos'),
+  saturated_fat_g: (t: string) => t.startsWith('acidos gordos saturados'),
   carbs_g: (t: string) => t.startsWith('hidratos de carbono'),
+  sugars_g: (t: string) => t.startsWith('acucares'),
   fibre_g: (t: string) => t.startsWith('fibra'),
   protein_g: (t: string) => t.startsWith('proteinas'),
+  calcium_mg: (t: string) => t.startsWith('calcio') && t.includes('[mg]'),
 } as const
 type Column = keyof typeof COLUMNS
 
@@ -106,27 +109,21 @@ export function parseInsaWorkbook(sheets: Sheet[]): InsaParseResult {
       if (code === '' && name === '') return
       if (code === '' || name === '') return skipped.push(`Linha ${line}: sem código ou sem nome.`)
       if (seen.has(code)) return skipped.push(`Linha ${line}: código ${code} repetido.`)
-      const values = {
-        kcal: toNumber(row[col.kcal]),
-        protein_g: toNumber(row[col.protein_g]),
-        carbs_g: toNumber(row[col.carbs_g]),
-        fat_g: toNumber(row[col.fat_g]),
-        fibre_g: toNumber(row[col.fibre_g]),
+      // Sugars, saturated fat and calcium may be empty in the INSA table: they stay unknown, not 0.
+      const values = {} as Record<keyof Nutrients, number | null>
+      let invalid = false
+      for (const key of NUTRIENTS) {
+        const n = toNumber(row[col[key]])
+        if ((n === null && !isOptional(key)) || (n !== null && n < 0)) invalid = true
+        values[key] = n === null ? null : Math.round(n * 100) / 100
       }
-      if (Object.values(values).some((v) => v === null || v < 0)) {
-        return skipped.push(`Linha ${line} (${name}): valores em falta ou inválidos.`)
-      }
+      if (invalid) return skipped.push(`Linha ${line} (${name}): valores em falta ou inválidos.`)
       seen.add(code)
-      const round = (v: number | null) => Math.round((v ?? 0) * 100) / 100
       foods.push({
         insa_code: code,
         name,
         section: sectionForInsa(text(row[col.level1]), text(row[col.level2])),
-        kcal: round(values.kcal),
-        protein_g: round(values.protein_g),
-        carbs_g: round(values.carbs_g),
-        fat_g: round(values.fat_g),
-        fibre_g: round(values.fibre_g),
+        ...(values as Nutrients),
       })
     })
     return { ok: true, version, foods, skipped }

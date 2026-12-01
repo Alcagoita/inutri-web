@@ -34,7 +34,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   manual: 'Adicionado à mão',
 }
 
-export const SUPERMARKETS = ['continente', 'pingo_doce', 'lidl', 'aldi', 'mercadona', 'intermarche'] as const
+export const SUPERMARKETS = ['continente', 'pingo_doce', 'lidl', 'aldi', 'mercadona', 'auchan', 'intermarche'] as const
 export type Supermarket = (typeof SUPERMARKETS)[number]
 
 export const SUPERMARKET_LABEL: Record<Supermarket, string> = {
@@ -43,19 +43,43 @@ export const SUPERMARKET_LABEL: Record<Supermarket, string> = {
   lidl: 'Lidl',
   aldi: 'Aldi',
   mercadona: 'Mercadona',
+  auchan: 'Auchan',
   intermarche: 'Intermarché',
 }
 
-/** Values per 100 g. */
+/**
+ * Values per 100 g. Sugars are part of carbs and saturated fat part of fat.
+ * Sugars, saturated fat and calcium may be unknown (null), which is not 0 (INU-41).
+ */
 export interface Nutrients {
   kcal: number
   protein_g: number
   carbs_g: number
+  sugars_g: number | null
   fat_g: number
+  saturated_fat_g: number | null
   fibre_g: number
+  calcium_mg: number | null
 }
 
-export const NUTRIENTS: readonly (keyof Nutrients)[] = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g']
+/** Every value, in the order the page shows them. */
+export const NUTRIENTS = [
+  'kcal',
+  'protein_g',
+  'carbs_g',
+  'sugars_g',
+  'fat_g',
+  'saturated_fat_g',
+  'fibre_g',
+  'calcium_mg',
+] as const satisfies readonly (keyof Nutrients)[]
+
+/** Values that may stay unknown. */
+export const OPTIONAL_NUTRIENTS = ['sugars_g', 'saturated_fat_g', 'calcium_mg'] as const satisfies readonly (keyof Nutrients)[]
+
+export function isOptional(key: keyof Nutrients): boolean {
+  return (OPTIONAL_NUTRIENTS as readonly string[]).includes(key)
+}
 
 export interface FoodDraft extends Nutrients {
   name: string
@@ -93,7 +117,8 @@ export function toNumber(value: unknown): number | null {
   return Number(text)
 }
 
-/** "12,5" for 12.5: numbers as the professional writes them (pt-PT). */
-export function formatNumber(value: number): string {
+/** "12,5" for 12.5: numbers as the professional writes them (pt-PT); "—" when unknown. */
+export function formatNumber(value: number | null): string {
+  if (value === null) return '—'
   return String(Math.round(value * 100) / 100).replace('.', ',')
 }

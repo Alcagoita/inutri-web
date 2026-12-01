@@ -142,7 +142,7 @@ a:hover { color: var(--seed); }
 .chip { padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13px; color: var(--seed); cursor: pointer; }
 .chip[aria-pressed='true'] { background: var(--rind); border-color: var(--rind); color: var(--cream); font-weight: 600; }
 .table-scroll { overflow-x: auto; position: relative; }
-.foods-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 920px; font-variant-numeric: tabular-nums; }
+.foods-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1120px; font-variant-numeric: tabular-nums; }
 .foods-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
 .foods-table td { padding: 10px; border-top: 1px solid #efe9de; }
 .foods-table .num { text-align: right; }

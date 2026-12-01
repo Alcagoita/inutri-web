@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Food, FoodDraft, InsaFood, Source, Supermarket } from './model'
+import { isOptional, NUTRIENTS, type Food, type FoodDraft, type InsaFood, type Nutrients, type Source, type Supermarket } from './model'
 
 /** Everything the foods page reads and writes. */
 export interface FoodsRepository {
@@ -15,34 +15,29 @@ export interface FoodsRepository {
 const PAGE = 1000 // Supabase returns at most 1000 rows per request.
 const BATCH = 500
 
-const COLUMNS = 'id, name, section, source, insa_code, kcal, protein_g, carbs_g, fat_g, fibre_g, food_supermarkets(supermarket)'
+const COLUMNS = `id, name, section, source, insa_code, ${NUTRIENTS.join(', ')}, food_supermarkets(supermarket)`
 
-interface Row {
+type Row = {
   id: string
   name: string
   section: Food['section']
   source: Source
   insa_code: string | null
-  kcal: number | string
-  protein_g: number | string
-  carbs_g: number | string
-  fat_g: number | string
-  fibre_g: number | string
   food_supermarkets: { supermarket: Supermarket }[] | null
-}
+} & Record<keyof Nutrients, number | string | null>
 
 export function toFood(row: Row): Food {
+  // Supabase may send numeric columns as text; unknown values stay null.
+  const values = Object.fromEntries(
+    NUTRIENTS.map((k) => [k, row[k] === null ? (isOptional(k) ? null : 0) : Number(row[k])]),
+  ) as unknown as Nutrients
   return {
     id: row.id,
     name: row.name,
     section: row.section,
     source: row.source,
     insa_code: row.insa_code,
-    kcal: Number(row.kcal),
-    protein_g: Number(row.protein_g),
-    carbs_g: Number(row.carbs_g),
-    fat_g: Number(row.fat_g),
-    fibre_g: Number(row.fibre_g),
+    ...values,
     supermarkets: (row.food_supermarkets ?? []).map((s) => s.supermarket),
   }
 }

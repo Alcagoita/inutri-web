@@ -7,9 +7,9 @@ import type { FoodsRepository } from './repository'
 
 // Made-up foods.
 const foods: Food[] = [
-  { id: '1', name: 'Maçã', section: 'fruta', source: 'insa', insa_code: '100', kcal: 52, protein_g: 0.3, carbs_g: 12, fat_g: 0.2, fibre_g: 2.4, supermarkets: [] },
-  { id: '2', name: 'Kefir', section: 'laticinios', source: 'manual', insa_code: null, kcal: 60, protein_g: 3.5, carbs_g: 4, fat_g: 3, fibre_g: 0, supermarkets: ['lidl'] },
-  { id: '3', name: 'Arroz cozido', section: 'cereais', source: 'edited', insa_code: '101', kcal: 130, protein_g: 2.7, carbs_g: 28, fat_g: 0.3, fibre_g: 0.4, supermarkets: [] },
+  { id: '1', name: 'Maçã', section: 'fruta', source: 'insa', insa_code: '100', kcal: 52, protein_g: 0.3, carbs_g: 12, fat_g: 0.2, fibre_g: 2.4, sugars_g: 10.4, saturated_fat_g: null, calcium_mg: 6, supermarkets: [] },
+  { id: '2', name: 'Kefir', section: 'laticinios', source: 'manual', insa_code: null, kcal: 60, protein_g: 3.5, carbs_g: 4, fat_g: 3, fibre_g: 0, sugars_g: 4, saturated_fat_g: 2, calcium_mg: 120, supermarkets: ['lidl'] },
+  { id: '3', name: 'Arroz cozido', section: 'cereais', source: 'edited', insa_code: '101', kcal: 130, protein_g: 2.7, carbs_g: 28, fat_g: 0.3, fibre_g: 0.4, sugars_g: 0.1, saturated_fat_g: 0.1, calcium_mg: null, supermarkets: [] },
 ]
 
 function fakeRepository(): FoodsRepository {
@@ -58,12 +58,14 @@ describe('FoodsPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Secção', { selector: '#food-section' }), 'fruta')
     await userEvent.type(screen.getByLabelText('Energia (kcal)'), '50')
     await userEvent.type(screen.getByLabelText('Hidratos (g)'), '10,5')
+    await userEvent.type(screen.getByLabelText('dos quais açúcares (g)'), '7')
     await userEvent.click(screen.getByLabelText('Continente'))
+    await userEvent.click(screen.getByLabelText('Auchan'))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar alimento' }))
     await waitFor(() =>
       expect(repository.create).toHaveBeenCalledWith(
-        { name: 'Frutos vermelhos', section: 'fruta', kcal: 50, protein_g: 0, carbs_g: 10.5, fat_g: 0, fibre_g: 0 },
-        ['continente'],
+        { name: 'Frutos vermelhos', section: 'fruta', kcal: 50, protein_g: 0, carbs_g: 10.5, sugars_g: 7, fat_g: 0, saturated_fat_g: null, fibre_g: 0, calcium_mg: null },
+        ['continente', 'auchan'],
       ),
     )
     expect(await screen.findByRole('status')).toHaveTextContent('Adicionado: Frutos vermelhos.')
@@ -104,10 +106,10 @@ describe('FoodsPage', () => {
       {
         sheet: 'INSA - BDCA_v 7.1 - 2026',
         data: [
-          ['Cod', 'Nome do alimento', 'Nível 1', 'Nível 2', 'Energia [kcal]', 'Lípidos [g]', 'Hidratos de carbono [g]', 'Fibra [g]', 'Proteínas [g]'],
-          ['100', 'Maçã', 'Frutos e produtos derivados de frutos', '', 53, 0.2, 12, 2.4, 0.3],
-          ['101', 'Arroz cozido', 'Cereais e produtos à base de cereais', '', 131, 0.3, 28, 0.4, 2.7],
-          ['102', 'Pera', 'Frutos e produtos derivados de frutos', '', 50, 0.1, 11, 2.2, 0.4],
+          ['Cod', 'Nome do alimento', 'Nível 1', 'Nível 2', 'Energia [kcal]', 'Lípidos [g]', 'Ácidos gordos saturados [g]', 'Hidratos de carbono [g]', 'Açúcares [g]', 'Fibra [g]', 'Proteínas [g]', 'Cálcio [mg]'],
+          ['100', 'Maçã', 'Frutos e produtos derivados de frutos', '', 53, 0.2, 0, 12, 10.4, 2.4, 0.3, 6],
+          ['101', 'Arroz cozido', 'Cereais e produtos à base de cereais', '', 131, 0.3, 0.1, 28, 0.1, 0.4, 2.7, null],
+          ['102', 'Pera', 'Frutos e produtos derivados de frutos', '', 50, 0.1, 0, 11, 9, 2.2, 0.4, 8],
         ],
       },
     ]

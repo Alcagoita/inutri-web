@@ -41,12 +41,15 @@ const row = (id: string) => ({
   carbs_g: 12,
   fat_g: 0.2,
   fibre_g: 2.4,
+  sugars_g: '10.40',
+  saturated_fat_g: null,
+  calcium_mg: 6,
   food_supermarkets: [{ supermarket: 'lidl' }],
 })
 
 describe('toFood', () => {
   it('turns numeric text into numbers and lists the supermarkets', () => {
-    expect(toFood({ ...row('1'), food_supermarkets: null } as never)).toMatchObject({ kcal: 52, supermarkets: [] })
+    expect(toFood({ ...row('1'), food_supermarkets: null } as never)).toMatchObject({ kcal: 52, sugars_g: 10.4, saturated_fat_g: null, calcium_mg: 6, supermarkets: [] })
     expect(toFood(row('1') as never).supermarkets).toEqual(['lidl'])
   })
 })
@@ -72,18 +75,19 @@ describe('supabaseFoodsRepository', () => {
 
   it('creates a food by hand as manual and saves its supermarkets', async () => {
     const { db, calls } = fakeDb([{ data: { id: 'new' }, error: null }, { error: null }, { error: null }])
-    const draft = { name: 'Kefir', section: 'laticinios' as const, kcal: 60, protein_g: 3.5, carbs_g: 4, fat_g: 3, fibre_g: 0 }
-    await supabaseFoodsRepository(db).create(draft, ['lidl', 'aldi'])
+    const draft = { name: 'Kefir', section: 'laticinios' as const, kcal: 60, protein_g: 3.5, carbs_g: 4, sugars_g: 4, fat_g: 3, saturated_fat_g: 2, fibre_g: 0, calcium_mg: null }
+    await supabaseFoodsRepository(db).create(draft, ['lidl', 'auchan'])
     expect(calls[0]).toContain('"source":"manual"')
+    expect(calls[0]).toContain('"calcium_mg":null')
     expect(calls[1]).toBe('food_supermarkets.delete().eq("food_id","new")')
     expect(calls[2]).toBe(
-      'food_supermarkets.insert([{"food_id":"new","supermarket":"lidl"},{"food_id":"new","supermarket":"aldi"}])',
+      'food_supermarkets.insert([{"food_id":"new","supermarket":"lidl"},{"food_id":"new","supermarket":"auchan"}])',
     )
   })
 
   it('updates a food with the source it is given and clears its supermarkets', async () => {
     const { db, calls } = fakeDb([{ error: null }, { error: null }])
-    const draft = { name: 'Maçã', section: 'fruta' as const, kcal: 53, protein_g: 0, carbs_g: 12, fat_g: 0, fibre_g: 2 }
+    const draft = { name: 'Maçã', section: 'fruta' as const, kcal: 53, protein_g: 0, carbs_g: 12, sugars_g: null, fat_g: 0, saturated_fat_g: null, fibre_g: 2, calcium_mg: null }
     await supabaseFoodsRepository(db).update('f1', draft, 'edited', [])
     expect(calls[0]).toContain('"source":"edited"')
     expect(calls[0]).toContain('eq("id","f1")')
@@ -101,6 +105,9 @@ describe('supabaseFoodsRepository', () => {
       carbs_g: 0,
       fat_g: 0,
       fibre_g: 0,
+      sugars_g: null,
+      saturated_fat_g: null,
+      calcium_mg: null,
     }))
     await supabaseFoodsRepository(db).importInsa(foods)
     expect(calls).toHaveLength(3)
