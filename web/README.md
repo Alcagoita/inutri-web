@@ -16,6 +16,8 @@ npm run dev
 
 The app's name comes from `config/app.properties` (see `config/README.md`). The entry screen shows whether the Supabase server answers ("Ligado ao servidor").
 
+**Login (INU-6):** `src/auth/auth.ts` holds the rules (which screen comes next, the 7-day session, codes and passwords); `src/auth/supabaseAuth.ts` talks to Supabase Auth; `src/App.tsx` shows the screens. Nothing of the website shows before both steps are done. Setup and how to reset a lost second step: the repository README.
+
 ## Cloudflare Pages (one-time setup, Cloudflare account owner)
 
 Temporary address until the app has a name (docs/decisoes.md, 28 November 2026). In Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, repository `Alcagoita/inutri`:
