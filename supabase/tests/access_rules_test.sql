@@ -116,10 +116,13 @@ select is_empty($$select * from public.measurements$$, 'deactivated patient read
 reset role;
 
 -- ---------------------------------------------------------------------------
--- Professional A
+-- Professional A, with the login's second step done (INU-6; see professional_second_step_test.sql)
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}';
+select set_config('request.jwt.claims', json_build_object(
+  'sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint))
+)::text, true);
 select results_eq($$select name from public.patients order by name$$,
                   array['Ana Martins', 'Carla Sousa'], 'professional sees only her own patients');
 select results_eq($$select count(*)::int from public.clinical_records$$, array[1], 'professional reads her patient''s clinical record');

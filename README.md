@@ -9,8 +9,23 @@ The professional website and the database of inutri. The patient app and the pro
 Rules for people and AI sessions: [CLAUDE.md](CLAUDE.md).
 
 ## Emails (INU-24)
-Supabase sends two emails to patients: the invite and the password recovery. Each carries a one-time code that the patient types in the app (decided 1 December 2026, INU-40: the password is set and recovered in the app, there is no web page for patients). The texts are in `supabase/templates/` and are wired in `supabase/config.jsonc` (`auth.email.template`). They carry only a code, never health data (`web/src/emails.test.ts` checks it).
+Supabase sends two emails: the patient invite and the password recovery (patients in the app, the professional on the website, INU-6; the recovery text fits both). Each carries a one-time code that the patient types in the app (decided 1 December 2026, INU-40: the password is set and recovered in the app, there is no web page for patients). The texts are in `supabase/templates/` and are wired in `supabase/config.jsonc` (`auth.email.template`). They carry only a code, never health data (`web/src/emails.test.ts` checks it).
 
 **Sender:** Brevo (EU) through SMTP. The login, key and sender address live in `supabase/.env` (git ignores it; never commit it): `SMTP_USER`, `SMTP_KEY`, `SMTP_SENDER_EMAIL`. The sender must be verified in Brevo. It is a temporary address until the app has a name and a domain; then verify the domain in Brevo, change `SMTP_SENDER_EMAIL` and push the config again. Hosted settings are pushed with `npx supabase config push --project-ref <ref>` (needs the database password from the password manager). Without a domain we own, Gmail and Outlook may send these emails to spam; tell testers to check there.
 
 **Still open (see `docs/decisoes.md` in `inutri`):** a link in the email that opens the app (needs an https address we control), and confirming that Supabase accepts the code for invites.
+
+## Website login (INU-6)
+The professional signs in with email and password, then a required second step: the 6-digit code of an **authenticator app** (TOTP). On first access the website registers **two** authenticators (for example the phone and 1Password), so losing one does not lock her out. The session lasts **7 days** from the second step; "Sair" ends it at once. The database enforces the same: every professional rule needs `aal2` with a second step less than 7 days old (`public.has_second_step()`, migration `20261202010000`); patients' rules do not change.
+
+**One-time setup on a Supabase project (an owner):**
+1. Authentication → Multi-Factor → **Authenticator app (TOTP)**: enabled (or `npx supabase config push --project-ref <ref>`, which carries `auth.mfa.totp` from `supabase/config.jsonc`).
+2. Create the professional's account: Authentication → Users → **Add user** → Create new user, with her email and a temporary password, "Auto Confirm User" ticked. Then, in the SQL editor:
+   `insert into public.professionals (id, name, email) select id, '<Nome>', email from auth.users where email = '<email>';`
+3. She signs in on the website, registers her two authenticators and can change the password with "Esqueci-me da palavra-passe".
+
+**She lost every authenticator (an owner resets the second step):**
+1. Confirm it is really her, by phone or in person, never only by email.
+2. Supabase → SQL editor, on the right project:
+   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<email>');`
+3. Tell her to sign in again: the website asks her to register two authenticators, as on first access. Her data does not change.
