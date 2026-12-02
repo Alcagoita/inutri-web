@@ -272,24 +272,30 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
-      // "smtp": {
-      //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
-      // },
+      // Brevo (EU) sends the emails (INU-24). The login, key and sender address come from the environment
+      // (supabase/.env locally, never committed): SMTP_USER, SMTP_KEY, SMTP_SENDER_EMAIL (a sender verified in
+      // Brevo). The sender is a temporary one until the app has a name and a domain; then it is changed there.
+      "smtp": {
+        "enabled": true,
+        "host": "smtp-relay.brevo.com",
+        "port": 587,
+        "user": "env(SMTP_USER)",
+        "pass": "env(SMTP_KEY)",
+        "admin_email": "env(SMTP_SENDER_EMAIL)",
+        "sender_name": "inutri"
+      },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Brand texts, in pt-PT, with no health data (checked by web/src/emails.test.ts).
+      "template": {
+        "invite": {
+          "subject": "Tens uma conta à espera de palavra-passe",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Recuperar a palavra-passe",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
