@@ -15,6 +15,9 @@ function check<R extends { data: unknown; error: unknown }>(result: R): Ok<R> {
 /** The login on top of Supabase Auth, with MFA by authenticator app (TOTP). */
 export function supabaseAuth(client: SupabaseClient): AuthApi {
   const auth = client.auth
+  // Registrations run one after the other: when two start at once (React runs effects twice in
+  // development), the second waits and clears the first's half-done one instead of clashing on its name.
+  let enrolling: Promise<unknown> = Promise.resolve()
 
   return {
     async state(): Promise<AuthState> {
@@ -46,14 +49,18 @@ export function supabaseAuth(client: SupabaseClient): AuthApi {
       return rows?.[0]?.name ?? null
     },
 
-    async enroll(name) {
-      // A registration left half-way blocks a new one with the same name: clear those first.
-      const factors = check(await auth.mfa.listFactors())
-      for (const f of factors.all.filter((f) => f.status === 'unverified')) {
-        check(await auth.mfa.unenroll({ factorId: f.id }))
-      }
-      const data = check(await auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: __APP_NAME__ }))
-      return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret }
+    enroll(name) {
+      const next = enrolling.catch(() => undefined).then(async () => {
+        // A registration left half-way blocks a new one with the same name: clear those first.
+        const factors = check(await auth.mfa.listFactors())
+        for (const f of factors.all.filter((f) => f.status === 'unverified')) {
+          check(await auth.mfa.unenroll({ factorId: f.id }))
+        }
+        const data = check(await auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: __APP_NAME__ }))
+        return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret }
+      })
+      enrolling = next
+      return next
     },
 
     async verify(factorId, code) {
