@@ -29,3 +29,11 @@ The professional signs in with email and password, then a required second step: 
 2. Supabase → SQL editor, on the right project:
    `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<email>');`
 3. Tell her to sign in again: the website asks her to register two authenticators, as on first access. Her data does not change.
+
+## Patients and the app invite (INU-7)
+The website's start page is the patients list. Creating a patient saves her row (status `invited`) and asks the Edge Function `invite-patient` (`supabase/functions/`) to send the invite: it creates her account in Supabase Auth with `inviteUserByEmail`, which sends the INU-24 invite email (a 6-digit code, no link). "Reenviar convite" calls it again and a new code is sent. The function receives only the patient id, reads the patient with the caller's own session (so the access rules decide: her own professional, with the login's second step) and runs in `eu-west-1` (the website asks for that region). Its service key is set by Supabase itself and never leaves it.
+
+Deactivating sets the status to `deactivated`: the access rules hide all her data from the app, and the data stays. Reactivating gives back `active` (if she had set her password) or `invited`.
+
+**One-time setup (an owner), after merging:**
+`npx supabase functions deploy invite-patient --project-ref <ref>`

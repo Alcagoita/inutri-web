@@ -184,16 +184,6 @@ export function FoodsPage({
 
   return (
     <div className="foods-page">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <span className="topbar-name">{__APP_NAME__}</span>
-          <nav aria-label="Secções do website">
-            <a href="#/alimentos" aria-current="page">
-              Alimentos
-            </a>
-          </nav>
-        </div>
-      </header>
 
       <main className="foods">
         <div className="foods-head">

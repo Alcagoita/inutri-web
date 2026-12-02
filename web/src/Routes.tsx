@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { App } from './App'
 import { supabaseAuth } from './auth/supabaseAuth'
 import { FoodsPage } from './foods/FoodsPage'
+import { PatientsPage } from './patients/PatientsPage'
+import { supabasePatientsRepository } from './patients/repository'
+import { Shell } from './Shell'
 import { supabaseFoodsRepository } from './foods/repository'
 import { readServerConfig, supabase } from './server'
 
@@ -16,13 +19,25 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, repository } = useMemo(() => {
+  const { api, foods, patients } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
-    if (!config) return { api: null, repository: null }
+    if (!config) return { api: null, foods: null, patients: null }
     const client = supabase(config)
-    return { api: supabaseAuth(client), repository: supabaseFoodsRepository(client) }
+    return {
+      api: supabaseAuth(client),
+      foods: supabaseFoodsRepository(client),
+      patients: supabasePatientsRepository(client),
+    }
   }, [])
 
-  if (hash === '#/alimentos') return <App api={api}>{() => <FoodsPage repository={repository} />}</App>
-  return <App api={api} />
+  const section = hash === '#/alimentos' ? 'alimentos' : 'pacientes'
+  return (
+    <App api={api}>
+      {(session) => (
+        <Shell current={section} name={session.name} signOut={session.signOut}>
+          {section === 'alimentos' ? <FoodsPage repository={foods} /> : <PatientsPage repository={patients} />}
+        </Shell>
+      )}
+    </App>
+  )
 }
