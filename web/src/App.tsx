@@ -469,20 +469,22 @@ function BackToLogin({ onClick }: { onClick: () => void }) {
 
 const DATE = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
-/** The website after login. The pages (patients, foods, plans) come in their own tasks. */
+/** A plain page after login, used when no page is given (the website's pages use Shell). */
 export function Home({ name, endsAt, signOut }: { name: string | null; endsAt: Date; signOut: () => void }) {
   return (
     <div className="home">
       <header className="topbar">
-        <div className="brand-name topbar-name">
-          <Logo size={28} />
-          {__APP_NAME__}
-        </div>
-        <div className="topbar-user">
-          {name && <span>{name}</span>}
-          <button type="button" className="button-secondary" onClick={signOut}>
-            Sair
-          </button>
+        <div className="topbar-inner">
+          <div className="brand-name topbar-name">
+            <Logo size={28} />
+            {__APP_NAME__}
+          </div>
+          <div className="topbar-user">
+            {name && <span>{name}</span>}
+            <button type="button" className="button-secondary" onClick={signOut}>
+              Sair
+            </button>
+          </div>
         </div>
       </header>
       <main className="home-main">
