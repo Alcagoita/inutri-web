@@ -40,12 +40,13 @@ Deno.serve(async (req) => {
   if (!allowed.ok) return reply(allowed)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-  const { error } = await admin.auth.admin.inviteUserByEmail(patient!.email)
+  const { error } = await admin.auth.admin.inviteUserByEmail(patient!.email!)
   if (error) {
     console.error('invite failed', error.code)
     return reply(inviteFailure(error.code))
   }
 
-  await asCaller.from('patients').update({ invited_at: new Date().toISOString() }).eq('id', patientId)
+  // A patient without the app becomes invited; both change together, as the database requires (INU-50).
+  await asCaller.from('patients').update({ status: 'invited', invited_at: new Date().toISOString() }).eq('id', patientId)
   return reply({ ok: true })
 })

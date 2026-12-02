@@ -9,6 +9,7 @@ export type InviteRefusal =
   | 'not_found'
   | 'already_active'
   | 'deactivated'
+  | 'no_email'
   | 'email_has_account'
   | 'too_many_emails'
   | 'send_failed'
@@ -22,10 +23,12 @@ export function readPatientId(body: unknown): string | null {
 
 /**
  * Whether the invite can go. `patient` is what the caller can read with her own session: the access
- * rules only show a patient to her own professional, with the login's second step done.
+ * rules only show a patient to her own professional, with the login's second step done. A patient
+ * without the app (`no_app`) or already invited can be invited, if she has an email (INU-50).
  */
-export function canInvite(patient: { status: string } | null): InviteAnswer {
+export function canInvite(patient: { status: string; email: string | null } | null): InviteAnswer {
   if (!patient) return { ok: false, status: 404, code: 'not_found' }
+  if (!patient.email) return { ok: false, status: 409, code: 'no_email' }
   if (patient.status === 'active') return { ok: false, status: 409, code: 'already_active' }
   if (patient.status === 'deactivated') return { ok: false, status: 409, code: 'deactivated' }
   return { ok: true }
