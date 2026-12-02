@@ -61,6 +61,31 @@ describe('supabaseAuth', () => {
     expect(enrollment).toEqual({ factorId: 'f4', qrCode: 'data:qr', secret: 'S' })
   })
 
+  it('two registrations started at once do not clash on the name', async () => {
+    const factors: { id: string; factor_type: string; status: string; friendly_name: string }[] = []
+    let made = 0
+    const { client } = fakeClient()
+    const mfa = (client.auth as unknown as { mfa: Record<string, unknown> }).mfa
+    mfa.listFactors = () => ok({ all: [...factors] })
+    mfa.unenroll = ({ factorId }: { factorId: string }) => {
+      factors.splice(factors.findIndex((f) => f.id === factorId), 1)
+      return ok({})
+    }
+    mfa.enroll = async ({ friendlyName }: { friendlyName: string }) => {
+      await new Promise((r) => setTimeout(r, 5))
+      if (factors.some((f) => f.friendly_name === friendlyName)) {
+        return { data: null, error: Object.assign(new Error('duplicate'), { code: 'mfa_factor_name_conflict' }) }
+      }
+      const id = `f${++made + 10}`
+      factors.push({ id, factor_type: 'totp', status: 'unverified', friendly_name: friendlyName })
+      return ok({ id, totp: { qr_code: 'data:qr', secret: 'S' } })
+    }
+    const api = supabaseAuth(client)
+    const [first, second] = await Promise.all([api.enroll('Autenticador 1'), api.enroll('Autenticador 1')])
+    expect(first.factorId).not.toBe(second.factorId)
+    expect(factors.map((f) => f.id)).toEqual([second.factorId])
+  })
+
   it('passes the error code on, and a lost connection as "network"', async () => {
     const wrong = fakeClient({
       signInWithPassword: () => Promise.resolve({ data: {}, error: { code: 'invalid_credentials', message: 'x' } }),
