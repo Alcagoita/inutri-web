@@ -11,8 +11,14 @@ insert into auth.users (id, email, email_confirmed_at) values
 insert into public.professionals (id, name, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'Prof A', 'prof.a@exemplo.pt');
 
+-- aal2 with a TOTP step is the professional with the login's second step (INU-6); aal1 is a patient in the app.
 create function pg_temp.as_user(p_sub text, p_aal text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  select set_config('request.jwt.claims', json_build_object(
+    'sub', p_sub, 'role', 'authenticated', 'aal', p_aal,
+    'amr', case when p_aal = 'aal2'
+                then json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint))
+                else json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)) end
+  )::text, true);
 $$;
 
 -- ---------------------------------------------------------------------------
