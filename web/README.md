@@ -16,6 +16,14 @@ npm run dev
 
 The app's name comes from `config/app.properties` (see `config/README.md`). The entry screen shows whether the Supabase server answers ("Ligado ao servidor").
 
+## Base de alimentos (`#/alimentos`, INU-9)
+
+The food base lives at `/#/alimentos` (`src/foods/`). It reads and writes `foods` and `food_supermarkets`, so it needs a signed-in professional (login comes with INU-6).
+
+- **INSA table:** download the Excel from https://portfir.insa.min-saude.pt/ and use **Importar tabela do INSA** on the page. The website accepts only the version in `INSA_TABLE` (`src/foods/insa.ts`, today v7.1 – 2026), the one place that names it; the source line on the page follows it. Foods are matched on the INSA code: a new import updates INSA foods and leaves the ones the professional edited ("Editado por si") as they are. The file itself is not kept in this repository.
+- **Own table:** **Importar tabela própria** adds foods as "Adicionado à mão" from an Excel with one row per food and columns Nome, Energia (kcal), Proteína, Hidratos, Gordura (Açúcares, Saturada, Fibra, Cálcio in mg and Secção optional), values per 100 g. Empty sugars, saturated fat or calcium stay unknown, not 0.
+- To check a downloaded INSA file against the importer: `INSA_XLSX=/path/to/file.xlsx npm test`.
+
 ## Cloudflare Pages (one-time setup, Cloudflare account owner)
 
 Temporary address until the app has a name (docs/decisoes.md, 28 November 2026). In Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, repository `Alcagoita/inutri`:

@@ -95,3 +95,75 @@ a:hover { color: var(--seed); }
   .brand { padding: 40px 24px; min-height: 0; }
   .brand-title { font-size: 26px; }
 }
+
+/* Shared controls */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { margin: 0; color: #5e574f; }
+.button {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  padding: 11px 16px; border-radius: 10px; border: 1px solid var(--rind);
+  background: var(--rind); color: var(--cream); font: inherit; font-weight: 600; cursor: pointer;
+}
+.button.secondary { background: #fff; color: var(--rind); }
+.button:disabled, .button.disabled { opacity: 0.55; cursor: default; }
+.button:focus-within, .chip:focus-visible, .link:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--lime); outline-offset: 2px;
+}
+.link { border: 0; background: none; padding: 4px; font: inherit; color: var(--rind); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.card { background: #fff; border: 1px solid var(--card-line); border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.card h2 { margin: 0; font-size: 17px; color: var(--rind); }
+
+/* Website pages: top bar */
+.topbar { background: var(--rind); color: var(--cream); }
+.topbar-inner { max-width: 1440px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.topbar-name { font-weight: 700; font-size: 20px; }
+.topbar nav a { color: var(--cream); text-decoration: none; padding: 8px 14px; border-radius: 8px; }
+.topbar nav a[aria-current='page'] { background: rgba(251, 246, 238, 0.14); font-weight: 600; }
+
+/* Base de alimentos (INU-9) */
+.foods { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
+.foods-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.foods-head h1 { margin: 0 0 6px; font-size: 28px; color: var(--rind); letter-spacing: -0.02em; }
+.foods-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+.foods-intro { background: #fff; border: 1px solid var(--honey); border-radius: 14px; padding: 14px 18px; }
+.foods-intro p { margin: 0; line-height: 1.5; }
+.foods-notice { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--light-green); }
+.foods-notice.error { background: var(--light-salmon); }
+.foods-notice p { margin: 0; }
+.foods-notice details { margin-top: 8px; font-size: 14px; }
+.foods-body { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.foods-list { flex: 999 1 640px; min-width: 0; }
+.foods-form { flex: 1 1 320px; }
+.foods-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.foods-filters input[type='search'] { flex: 1 1 220px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.foods-filters select, .foods-form select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; font: inherit; font-size: 13px; background: #fff; color: var(--seed); }
+.foods-form select { border-radius: 10px; padding: 11px 12px; font-size: 15px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13px; color: var(--seed); cursor: pointer; }
+.chip[aria-pressed='true'] { background: var(--rind); border-color: var(--rind); color: var(--cream); font-weight: 600; }
+.table-scroll { overflow-x: auto; position: relative; }
+.foods-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1120px; font-variant-numeric: tabular-nums; }
+.foods-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.foods-table td { padding: 10px; border-top: 1px solid #efe9de; }
+.foods-table .num { text-align: right; }
+.food-name { font-weight: 600; }
+.source { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; color: var(--seed); }
+.source-insa { background: #fff; border: 1px solid var(--rind); }
+.source-edited { background: var(--light-green); }
+.source-manual { background: var(--light-salmon); }
+.foods-source { margin: 0; font-size: 13px; color: #5e574f; }
+.foods-form form { display: flex; flex-direction: column; gap: 14px; }
+.foods-form .field input { padding: 11px 12px; }
+.nutrients { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.field-error { font-size: 13px; color: #8a2f22; }
+.field input[aria-invalid='true'] { border-color: #8a2f22; }
+.supermarkets { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.supermarkets legend { font-size: 14px; font-weight: 500; margin-bottom: 8px; padding: 0; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
+.check input { width: 18px; height: 18px; accent-color: var(--rind); }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 520px) {
+  .foods, .topbar-inner { padding-left: 16px; padding-right: 16px; }
+  .foods-actions { margin-left: 0; }
+}
