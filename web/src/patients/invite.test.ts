@@ -11,10 +11,17 @@ describe('invite rules', () => {
   })
 
   it('invites only a patient the caller can see, not active or deactivated', () => {
+    const email = 'eva.l@exemplo.pt'
     expect(canInvite(null)).toEqual({ ok: false, status: 404, code: 'not_found' })
-    expect(canInvite({ status: 'invited' })).toEqual({ ok: true })
-    expect(canInvite({ status: 'active' })).toMatchObject({ ok: false, code: 'already_active' })
-    expect(canInvite({ status: 'deactivated' })).toMatchObject({ ok: false, code: 'deactivated' })
+    expect(canInvite({ status: 'invited', email })).toEqual({ ok: true })
+    expect(canInvite({ status: 'active', email })).toMatchObject({ ok: false, code: 'already_active' })
+    expect(canInvite({ status: 'deactivated', email })).toMatchObject({ ok: false, code: 'deactivated' })
+  })
+
+  it('invites a patient without the app only when she has an email', () => {
+    expect(canInvite({ status: 'no_app', email: 'eva.l@exemplo.pt' })).toEqual({ ok: true })
+    expect(canInvite({ status: 'no_app', email: null })).toEqual({ ok: false, status: 409, code: 'no_email' })
+    expect(inviteMessage('no_email')).toBe('Esta paciente ainda não tem email. Acrescente-o antes de enviar o convite.')
   })
 
   it('turns Supabase Auth errors into refusals', () => {

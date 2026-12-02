@@ -29,6 +29,7 @@ const INVITE_MESSAGE: Record<InviteRefusal, string> = {
   not_found: 'Não encontrámos esta paciente entre as suas.',
   already_active: 'Esta paciente já escolheu a palavra-passe: não precisa de convite.',
   deactivated: 'O acesso desta paciente está desativado. Reative-o antes de enviar o convite.',
+  no_email: 'Esta paciente ainda não tem email. Acrescente-o antes de enviar o convite.',
   email_has_account: 'Este email já tem uma conta. Confirme o email da paciente.',
   too_many_emails: 'Enviámos emails a mais há pouco. Espere uns minutos e tente outra vez.',
   send_failed: 'O email do convite não seguiu. Tente outra vez daqui a pouco.',
