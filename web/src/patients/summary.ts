@@ -1,7 +1,7 @@
 // A patient's page (INU-8): pure rules for the header and the summary, so they can be tested without a server.
 // It works the same for every app status, "Sem app" included (INU-48): nothing here needs her to use the app.
 // Trends compare a patient only with herself, never with others (CLAUDE.md, brand and tone).
-import { daysBetween, planLabel, relativeDay, shortDate, type AppStatus } from './model'
+import { APP_STATUS_LABEL, daysBetween, planLabel, relativeDay, shortDate, type AppStatus } from './model'
 
 export interface PatientDetail {
   id: string
@@ -45,20 +45,13 @@ export interface PatientPageData {
   feedback: SentFeedback[]
 }
 
-/** The words for her app status on her page (INU-8). */
-export const STATUS_LABEL: Record<AppStatus, string> = {
-  no_app: 'Sem app',
-  invited: 'Convidada',
-  active: 'Ativa',
-  deactivated: 'Desativada',
-}
 
 /** "Ativa desde 1 set", "Convidada a 2 dez", "Sem app", "Desativada". Dates in Lisbon. */
 export function statusLine(p: Pick<PatientDetail, 'status' | 'invited_at' | 'activated_at'>, today: string): string {
   const on = (at: string) => shortDate(lisbon(at), lisbon(at).slice(0, 4) !== today.slice(0, 4))
   if (p.status === 'active' && p.activated_at) return `Ativa desde ${on(p.activated_at)}`
   if (p.status === 'invited' && p.invited_at) return `Convidada a ${on(p.invited_at)}`
-  return STATUS_LABEL[p.status]
+  return APP_STATUS_LABEL[p.status]
 }
 
 function lisbon(at: string): string {

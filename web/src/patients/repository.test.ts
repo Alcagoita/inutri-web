@@ -41,22 +41,35 @@ const eva: Patient = {
 }
 
 describe('supabasePatientsRepository', () => {
-  it('creates the patient as invited, for the signed-in professional', async () => {
+  it('creates the patient without the app, for the signed-in professional, and invites nobody', async () => {
     const { db, calls } = fakeDb({ data: { id: 'new-id' } })
     const id = await supabasePatientsRepository(db).create({
       name: 'Eva Lopes',
-      email: 'eva.l@exemplo.pt',
+      email: null,
       on_glp1: false,
-      next_consult_date: null,
+      first_consult_date: '2026-12-02',
     })
     expect(id).toBe('new-id')
-    expect(calls.find((c) => c.op === 'insert')?.args[0]).toMatchObject({ professional_id: 'prof-1', status: 'invited' })
+    expect(calls.find((c) => c.op === 'insert')?.args[0]).toEqual({
+      name: 'Eva Lopes',
+      email: null,
+      on_glp1: false,
+      first_consult_date: '2026-12-02',
+      professional_id: 'prof-1',
+    })
+    expect(calls.some((c) => c.op === 'invoke')).toBe(false)
+  })
+
+  it('saves the email asked for the invite', async () => {
+    const { db, calls } = fakeDb()
+    await supabasePatientsRepository(db).setEmail('p2', 'eva.l@exemplo.pt')
+    expect(calls.find((c) => c.op === 'update')?.args[0]).toEqual({ email: 'eva.l@exemplo.pt' })
   })
 
   it('a repeated email is a clear message', async () => {
     const { db } = fakeDb({ error: { code: '23505', message: 'duplicate' } })
     await expect(
-      supabasePatientsRepository(db).create({ name: 'A', email: 'a@exemplo.pt', on_glp1: false, next_consult_date: null }),
+      supabasePatientsRepository(db).create({ name: 'A', email: 'a@exemplo.pt', on_glp1: false, first_consult_date: '2026-12-02' }),
     ).rejects.toThrow('Já existe uma paciente com este email.')
   })
 

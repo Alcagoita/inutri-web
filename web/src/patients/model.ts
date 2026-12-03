@@ -107,7 +107,7 @@ export function buildRows(
   })
 }
 
-export type PatientFilter = 'all' | 'glp1' | 'no-glp1' | 'unread' | 'ending'
+export type PatientFilter = 'all' | 'glp1' | 'no-glp1' | 'unread' | 'ending' | `app-${AppStatus}`
 
 export const FILTER_LABEL: Record<PatientFilter, string> = {
   all: 'Todos',
@@ -115,6 +115,10 @@ export const FILTER_LABEL: Record<PatientFilter, string> = {
   'no-glp1': 'Sem GLP-1',
   unread: 'Feedback por ler',
   ending: 'Plano a terminar',
+  'app-no_app': 'Sem app',
+  'app-invited': 'Convidada',
+  'app-active': 'Ativa',
+  'app-deactivated': 'Desativada',
 }
 
 const MATCHES: Record<PatientFilter, (r: PatientRow) => boolean> = {
@@ -123,6 +127,10 @@ const MATCHES: Record<PatientFilter, (r: PatientRow) => boolean> = {
   'no-glp1': (r) => !r.on_glp1,
   unread: (r) => r.unreadFeedback > 0,
   ending: (r) => r.planEndsInDays !== null,
+  'app-no_app': (r) => r.status === 'no_app',
+  'app-invited': (r) => r.status === 'invited',
+  'app-active': (r) => r.status === 'active',
+  'app-deactivated': (r) => r.status === 'deactivated',
 }
 
 export function normalize(text: string): string {
@@ -215,9 +223,10 @@ export function feedbackLabel(row: PatientRow, today: string): string {
   return row.unreadFeedback > 0 ? `Por ler · ${when}` : `Semana ${row.feedbackCount} · ${when}`
 }
 
+/** The app status, in the same words on the list and on her page (INU-51). */
 export const APP_STATUS_LABEL: Record<AppStatus, string> = {
   no_app: 'Sem app',
-  invited: 'Convite enviado',
+  invited: 'Convidada',
   active: 'Ativa',
   deactivated: 'Desativada',
 }
@@ -244,43 +253,68 @@ export function reactivatedStatus(patient: Pick<Patient, 'activated_at'>): AppSt
 }
 
 // ---------------------------------------------------------------------------
-// The patient form
+// The patient form (INU-51): creating her does not invite her. The email is optional; the first consult
+// is asked when creating her (today by default). The next consult is set on her page (INU-8).
 // ---------------------------------------------------------------------------
 
 export interface PatientForm {
   name: string
   email: string
   group: '' | 'glp1' | 'no-glp1'
-  next_consult_date: string
+  /** Asked only when creating her; changed afterwards on her page. */
+  first_consult_date: string
 }
 
+/** What is saved when editing her. */
 export interface PatientDraft {
   name: string
-  email: string
+  email: string | null
   on_glp1: boolean
-  next_consult_date: string | null
 }
 
-export const EMPTY_FORM: PatientForm = { name: '', email: '', group: '', next_consult_date: '' }
+/** What is saved when creating her: she starts without the app (status `no_app`, the database default). */
+export interface NewPatientDraft extends PatientDraft {
+  first_consult_date: string
+}
+
+export function emptyForm(today: string): PatientForm {
+  return { name: '', email: '', group: '', first_consult_date: today }
+}
 
 export function formFromPatient(p: Patient): PatientForm {
-  return { name: p.name, email: p.email ?? '', group: p.on_glp1 ? 'glp1' : 'no-glp1', next_consult_date: p.next_consult_date ?? '' }
+  return { name: p.name, email: p.email ?? '', group: p.on_glp1 ? 'glp1' : 'no-glp1', first_consult_date: '' }
 }
 
 export type FormErrors = Partial<Record<keyof PatientForm, string>>
 
-/** Checks the form; returns the draft to save, or what to fix. */
-export function validatePatient(form: PatientForm): { draft: PatientDraft } | { errors: FormErrors } {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** A tidy email, or null when empty; `undefined` when it is not a valid email. */
+export function readEmail(text: string): string | null | undefined {
+  const email = text.trim().toLowerCase()
+  if (!email) return null
+  return EMAIL.test(email) ? email : undefined
+}
+
+/**
+ * Checks the form; returns the draft to save, or what to fix. `requireEmail` is true for a patient who is
+ * already invited or uses the app: the database needs her email then.
+ */
+export function validatePatient(
+  form: PatientForm,
+  mode: 'new' | 'edit',
+  requireEmail = false,
+): { draft: NewPatientDraft | PatientDraft } | { errors: FormErrors } {
   const errors: FormErrors = {}
   const name = form.name.trim().replace(/\s+/g, ' ')
-  const email = form.email.trim().toLowerCase()
+  const email = readEmail(form.email)
   if (!name) errors.name = 'Escreva o nome.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Escreva um email válido.'
+  if (email === undefined) errors.email = 'Escreva um email válido.'
+  else if (email === null && requireEmail) errors.email = 'Esta paciente já foi convidada: o email é necessário.'
   if (!form.group) errors.group = 'Escolha o grupo.'
-  if (form.next_consult_date && !/^\d{4}-\d{2}-\d{2}$/.test(form.next_consult_date))
-    errors.next_consult_date = 'Data inválida.'
+  if (mode === 'new' && !/^\d{4}-\d{2}-\d{2}$/.test(form.first_consult_date))
+    errors.first_consult_date = 'Escreva a data da consulta.'
   if (Object.keys(errors).length) return { errors }
-  return {
-    draft: { name, email, on_glp1: form.group === 'glp1', next_consult_date: form.next_consult_date || null },
-  }
+  const draft: PatientDraft = { name, email: email ?? null, on_glp1: form.group === 'glp1' }
+  return { draft: mode === 'new' ? { ...draft, first_consult_date: form.first_consult_date } : draft }
 }
