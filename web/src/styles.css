@@ -218,7 +218,7 @@ button.link:hover { color: var(--seed); }
 .pill-green, .pill-active { background: var(--light-green); color: var(--rind); }
 .pill-plain { background: #fff; border: 1px solid var(--line); }
 .pill-invited { background: var(--honey); }
-.pill-deactivated { background: #efe9de; }
+.pill-deactivated, .pill-no_app { background: #efe9de; }
 .plan-alert { display: block; margin-top: 6px; font-size: 13px; color: var(--seed); background: #fdf1d8; border-left: 3px solid var(--honey); padding: 4px 8px; border-radius: 4px; }
 .trend { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .access { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; border-top: 1px solid #efe9de; padding-top: 14px; }
@@ -226,6 +226,27 @@ button.link:hover { color: var(--seed); }
 .access p { margin: 0; }
 .small { font-size: 13px; line-height: 1.5; }
 .shell { min-height: 100vh; }
+a.patient-name { color: var(--rind); }
+
+/* Página da paciente (INU-8) */
+.patient { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 18px; }
+.back { align-self: flex-start; font-weight: 600; text-decoration: none; }
+.patient-head { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 28px; }
+.patient-id h1 { margin: 0 0 10px; font-size: 26px; color: var(--rind); letter-spacing: -0.02em; }
+.patient-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 14px; }
+.consults { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.consults .field input { padding: 9px 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--card-line); }
+.tabs a { padding: 10px 14px; text-decoration: none; color: var(--seed); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current='page'] { color: var(--rind); font-weight: 600; border-bottom-color: var(--rind); }
+.summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.summary-card { gap: 6px; }
+.summary-card h2 { font-size: 13px; font-weight: 600; color: #5e574f; }
+.summary-value { margin: 0; font-size: 26px; font-weight: 700; color: var(--rind); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 520px) {
+  .patient { padding-left: 16px; padding-right: 16px; }
+}
 
 @media (max-width: 520px) {
   .patients { padding-left: 16px; padding-right: 16px; }

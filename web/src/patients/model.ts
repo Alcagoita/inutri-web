@@ -1,11 +1,13 @@
 // Patients list (INU-7): pure rules, so they can be tested without a server. Made-up data only in tests.
 
-export type AppStatus = 'invited' | 'active' | 'deactivated'
+/** `no_app`: a patient followed without the app, who may have no email (INU-48, INU-50). */
+export type AppStatus = 'no_app' | 'invited' | 'active' | 'deactivated'
 
 export interface Patient {
   id: string
   name: string
-  email: string
+  /** Null for a patient without the app who has no email (INU-50). */
+  email: string | null
   on_glp1: boolean
   status: AppStatus
   invited_at: string | null
@@ -135,7 +137,7 @@ export function filterPatients(rows: PatientRow[], query: string, filter: Patien
   return rows
     .filter((r) => MATCHES[filter](r))
     .filter((r) => {
-      const text = normalize(`${r.name} ${r.email}`)
+      const text = normalize(`${r.name} ${r.email ?? ''}`)
       return words.every((w) => text.includes(w))
     })
     .sort((a, b) => BY_NAME.compare(a.name, b.name))
@@ -214,6 +216,7 @@ export function feedbackLabel(row: PatientRow, today: string): string {
 }
 
 export const APP_STATUS_LABEL: Record<AppStatus, string> = {
+  no_app: 'Sem app',
   invited: 'Convite enviado',
   active: 'Ativa',
   deactivated: 'Desativada',
@@ -261,7 +264,7 @@ export interface PatientDraft {
 export const EMPTY_FORM: PatientForm = { name: '', email: '', group: '', next_consult_date: '' }
 
 export function formFromPatient(p: Patient): PatientForm {
-  return { name: p.name, email: p.email, group: p.on_glp1 ? 'glp1' : 'no-glp1', next_consult_date: p.next_consult_date ?? '' }
+  return { name: p.name, email: p.email ?? '', group: p.on_glp1 ? 'glp1' : 'no-glp1', next_consult_date: p.next_consult_date ?? '' }
 }
 
 export type FormErrors = Partial<Record<keyof PatientForm, string>>

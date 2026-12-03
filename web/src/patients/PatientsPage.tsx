@@ -22,6 +22,7 @@ import {
   type PatientRow,
 } from './model'
 import { PatientsError, type PatientsRepository } from './repository'
+import { patientHref } from './summary'
 
 const FILTERS: PatientFilter[] = ['all', 'glp1', 'no-glp1', 'unread', 'ending']
 
@@ -217,15 +218,18 @@ export function PatientsPage({
                     <th>Peso desde o início</th>
                     <th>Último feedback</th>
                     <th>App</th>
+                    <th>
+                      <span className="visually-hidden">Editar</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.id} aria-selected={current?.id === r.id}>
                       <td>
-                        <button type="button" className="link patient-name" onClick={() => openEdit(r)}>
+                        <a className="patient-name" href={patientHref(r.id)}>
                           {r.name}
-                        </button>
+                        </a>
                       </td>
                       <td>
                         <span className={`pill ${r.on_glp1 ? 'pill-green' : 'pill-plain'}`}>{groupLabel(r.on_glp1)}</span>
@@ -244,6 +248,11 @@ export function PatientsPage({
                       <td>{feedbackLabel(r, today)}</td>
                       <td>
                         <span className={`pill pill-${r.status}`}>{APP_STATUS_LABEL[r.status]}</span>
+                      </td>
+                      <td>
+                        <button type="button" className="link" aria-label={`Editar ${r.name}`} onClick={() => openEdit(r)}>
+                          Editar
+                        </button>
                       </td>
                     </tr>
                   ))}

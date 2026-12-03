@@ -67,7 +67,7 @@ function fakeRepository(start: Partial<PatientsData> = {}) {
 }
 
 const table = () => screen.findByRole('table')
-const rowOf = async (name: string) => (await screen.findByRole('button', { name })).closest('tr')!
+const rowOf = async (name: string) => (await screen.findByRole('link', { name })).closest('tr')!
 
 describe('patients list', () => {
   it('shows name, group, plan, next consult, weight trend, last feedback and app status', async () => {
@@ -90,14 +90,32 @@ describe('patients list', () => {
     render(<PatientsPage repository={fakeRepository().repo} today={TODAY} />)
     await table()
     await userEvent.type(screen.getByLabelText('Procurar paciente'), 'eva')
-    expect(screen.queryByRole('button', { name: 'Ana Martins' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ana Martins' })).not.toBeInTheDocument()
     await userEvent.clear(screen.getByLabelText('Procurar paciente'))
     await userEvent.click(screen.getByRole('button', { name: /^Plano a terminar/ }))
-    expect(screen.getByRole('button', { name: 'Ana Martins' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Eva Lopes' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ana Martins' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Eva Lopes' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Sem GLP-1/ }))
-    expect(screen.getByRole('button', { name: 'Eva Lopes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Eva Lopes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Todos (2)' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('opens her page from her name, and shows a patient without the app', async () => {
+    const noApp: Patient = {
+      id: 'p3',
+      name: 'Gil Matos',
+      email: null,
+      on_glp1: false,
+      status: 'no_app',
+      invited_at: null,
+      activated_at: null,
+      next_consult_date: null,
+    }
+    const { repo, data } = fakeRepository()
+    data.patients.push(noApp)
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    expect(await screen.findByRole('link', { name: 'Ana Martins' })).toHaveAttribute('href', '#/pacientes/p1')
+    expect(within(await rowOf('Gil Matos')).getByText('Sem app')).toBeInTheDocument()
   })
 
   it('says when there are no patients yet', async () => {
@@ -157,7 +175,7 @@ describe('create a patient', () => {
 describe('edit and access', () => {
   it('saves the next consult, shown in the list', async () => {
     render(<PatientsPage repository={fakeRepository().repo} today={TODAY} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Eva Lopes' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Eva Lopes' }))
     await userEvent.type(screen.getByLabelText('Próxima consulta'), '2026-12-20')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(within(await rowOf('Eva Lopes')).getByText('20 dez')).toBeInTheDocument()
@@ -166,7 +184,7 @@ describe('edit and access', () => {
   it('sends the invite again to an invited patient', async () => {
     const { repo, invites } = fakeRepository()
     render(<PatientsPage repository={repo} today={TODAY} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Eva Lopes' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Eva Lopes' }))
     await userEvent.click(screen.getByRole('button', { name: 'Reenviar convite' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Convite reenviado para eva.l@exemplo.pt, com um código novo.')
     expect(invites).toEqual(['p2'])
@@ -174,7 +192,7 @@ describe('edit and access', () => {
 
   it('an active patient has no invite to send, and her email stays fixed', async () => {
     render(<PatientsPage repository={fakeRepository().repo} today={TODAY} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Ana Martins' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana Martins' }))
     expect(screen.queryByRole('button', { name: 'Reenviar convite' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeDisabled()
   })
@@ -182,7 +200,7 @@ describe('edit and access', () => {
   it('deactivates and reactivates the access, keeping the data', async () => {
     const { repo, data } = fakeRepository()
     render(<PatientsPage repository={repo} today={TODAY} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Ana Martins' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana Martins' }))
     await userEvent.click(screen.getByRole('button', { name: 'Desativar acesso' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Ana Martins deixa de entrar na app. Os dados ficam todos guardados.')
     expect(within(await rowOf('Ana Martins')).getByText('Desativada')).toBeInTheDocument()
