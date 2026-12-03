@@ -45,9 +45,12 @@ insert into public.plan_items (plan_meal_id, food_id, grams) values
   ('32000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 125),
   ('32000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 40);
 
+-- A week whose feedback is open today (INU-55): first consult 10 days ago, week from day 1 to day 7 after it.
+update public.patients set first_consult_date = (now() at time zone 'Europe/Lisbon')::date - 10
+  where id = '10000000-0000-0000-0000-000000000001';
 insert into public.feedback (id, patient_id, week_start, week_end, on_glp1, answers) values
   ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-   current_date - 2, current_date + 4, true, '{"agua_dias": 5}');
+   (now() at time zone 'Europe/Lisbon')::date - 9, (now() at time zone 'Europe/Lisbon')::date - 3, true, '{"agua_dias": 5}');
 
 -- ---------------------------------------------------------------------------
 -- Shared rules (no role switch needed)
