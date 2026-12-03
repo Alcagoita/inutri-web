@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { groupLabel, lisbonToday, shortDate } from './model'
+import { PatientsError } from './repository'
+import type { PatientRepository } from './patientRepository'
+import {
+  TABS,
+  patientHref,
+  planLine,
+  statusLine,
+  summaryCards,
+  validateConsults,
+  type ConsultForm,
+  type PatientPageData,
+  type PatientTab,
+} from './summary'
+
+function message(error: unknown): string {
+  return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
+}
+
+/** Content of the tabs that have their own task (INU-10, INU-11, INU-12, INU-13). */
+const COMING: Record<Exclude<PatientTab, 'resumo'>, string> = {
+  plano: 'O plano desta paciente vai aparecer aqui.',
+  documentos: 'Os documentos desta paciente vão aparecer aqui.',
+  ficha: 'A ficha clínica vai aparecer aqui. Só a nutricionista a vê; a paciente nunca a vê na app.',
+}
+
+/** A patient's page (INU-8): header, consult dates, the four tabs and the summary. Works for every app status. */
+export function PatientPage({
+  id,
+  tab,
+  repository,
+  today = lisbonToday(),
+}: {
+  id: string
+  tab: PatientTab
+  repository: PatientRepository | null
+  today?: string
+}) {
+  const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
+  const [form, setForm] = useState<ConsultForm>({ first_consult_date: '', next_consult_date: '' })
+  const [errors, setErrors] = useState<Partial<Record<keyof ConsultForm, string>>>({})
+  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    if (!repository) return
+    try {
+      const loaded = await repository.load(id)
+      setData(loaded)
+      if (loaded)
+        setForm({
+          first_consult_date: loaded.patient.first_consult_date,
+          next_consult_date: loaded.patient.next_consult_date ?? '',
+        })
+    } catch (e) {
+      setNotice({ text: message(e), error: true })
+    }
+  }, [repository, id])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function onSave(event: FormEvent) {
+    event.preventDefault()
+    const checked = validateConsults(form)
+    if ('errors' in checked) {
+      setErrors(checked.errors)
+      return
+    }
+    setErrors({})
+    setBusy(true)
+    setNotice(null)
+    try {
+      await repository!.saveConsults(id, checked.dates)
+      setNotice({ text: 'Datas das consultas guardadas.' })
+      await load()
+    } catch (e) {
+      setNotice({ text: message(e), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const back = (
+    <a className="back" href="#/">
+      ← Pacientes
+    </a>
+  )
+
+  if (!repository)
+    return (
+      <main className="patient">
+        {back}
+        <p className="foods-notice error">O servidor ainda não está configurado neste website.</p>
+      </main>
+    )
+
+  if (data === undefined)
+    return (
+      <main className="patient">
+        {back}
+        {notice ? (
+          <p className="foods-notice error" role="alert">
+            {notice.text}
+          </p>
+        ) : (
+          <p className="muted">A carregar…</p>
+        )}
+      </main>
+    )
+
+  if (data === null)
+    return (
+      <main className="patient">
+        {back}
+        <p className="foods-notice error" role="alert">
+          Não encontrámos esta paciente entre as suas.
+        </p>
+      </main>
+    )
+
+  const p = data.patient
+  const field = (key: keyof ConsultForm) => ({
+    value: form[key],
+    onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value })),
+    'aria-invalid': errors[key] ? true : undefined,
+    'aria-describedby': errors[key] ? `${key}-error` : undefined,
+  })
+  const fieldError = (key: keyof ConsultForm) =>
+    errors[key] && (
+      <span className="field-error" id={`${key}-error`}>
+        {errors[key]}
+      </span>
+    )
+
+  return (
+    <main className="patient">
+      {back}
+      <header className="patient-head card">
+        <div className="patient-id">
+          <h1>{p.name}</h1>
+          <ul className="patient-facts" aria-label="Sobre a paciente">
+            <li>
+              <span className={`pill ${p.on_glp1 ? 'pill-green' : 'pill-plain'}`}>{groupLabel(p.on_glp1)}</span>
+            </li>
+            <li>{planLine(data.plans, today)}</li>
+            <li>
+              App: <span className={`pill pill-${p.status}`}>{statusLine(p, today)}</span>
+            </li>
+            <li>Próxima consulta · {p.next_consult_date ? shortDate(p.next_consult_date, true) : 'por marcar'}</li>
+          </ul>
+        </div>
+        <form className="consults" onSubmit={onSave} noValidate aria-label="Consultas">
+          <div className="field">
+            <label htmlFor="first-consult">Primeira consulta</label>
+            <input id="first-consult" type="date" required {...field('first_consult_date')} />
+            {fieldError('first_consult_date')}
+          </div>
+          <div className="field">
+            <label htmlFor="next-consult">Próxima consulta</label>
+            <input id="next-consult" type="date" {...field('next_consult_date')} />
+            {fieldError('next_consult_date')}
+          </div>
+          <button type="submit" className="button secondary" disabled={busy}>
+            Guardar datas
+          </button>
+        </form>
+      </header>
+
+      {notice && (
+        <p className={`foods-notice${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>
+          {notice.text}
+        </p>
+      )}
+
+      <nav className="tabs" aria-label="Separadores da paciente">
+        {TABS.map((t) => (
+          <a key={t.id} href={patientHref(p.id, t.id)} aria-current={t.id === tab ? 'page' : undefined}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+
+      {tab === 'resumo' ? (
+        <section className="summary" aria-label="Resumo">
+          {summaryCards(data, today).map((c) => (
+            <article key={c.title} className="summary-card card">
+              <h2>{c.title}</h2>
+              <p className="summary-value">{c.value}</p>
+              <p className="muted small">{c.note}</p>
+            </article>
+          ))}
+        </section>
+      ) : (
+        <section className="card" aria-label={TABS.find((t) => t.id === tab)!.label}>
+          <p className="muted">{COMING[tab]}</p>
+        </section>
+      )}
+    </main>
+  )
+}

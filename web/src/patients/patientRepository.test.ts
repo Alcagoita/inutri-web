@@ -1,0 +1,58 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { supabasePatientRepository } from './patientRepository'
+
+// A small stand-in for the Supabase client: records calls, answers per table. Made-up data only.
+function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }>) {
+  const calls: { table: string; op: string; args: unknown[] }[] = []
+  const db = {
+    from(table: string) {
+      const chain: Record<string, unknown> = {}
+      for (const op of ['select', 'update', 'eq', 'in', 'not', 'order', 'limit', 'maybeSingle']) {
+        chain[op] = (...args: unknown[]) => {
+          calls.push({ table, op, args })
+          return chain
+        }
+      }
+      chain.then = (resolve: (v: unknown) => void) =>
+        resolve({ data: answers[table]?.data ?? (table === 'patients' ? null : []), error: answers[table]?.error ?? null })
+      return chain
+    },
+  }
+  return { db: db as unknown as SupabaseClient, calls }
+}
+
+describe('supabasePatientRepository', () => {
+  it('reads one patient, confirmed weight and waist, the last dose and the last sent feedback, numbers as numbers', async () => {
+    const { db, calls } = fakeDb({
+      patients: { data: { id: 'p1', name: 'Ana Martins', status: 'no_app', first_consult_date: '2026-11-20' } },
+      measurements: { data: [{ measured_on: '2026-11-20', kind: 'weight', value: '70.0' }] },
+      doses: { data: [{ taken_on: '2026-11-20', medication: 'semaglutido', dose_mg: '2.50' }] },
+    })
+    const data = await supabasePatientRepository(db).load('p1')
+    expect(data?.measures[0].value).toBe(70)
+    expect(data?.doses[0].dose_mg).toBe(2.5)
+    expect(calls).toContainEqual({ table: 'patients', op: 'eq', args: ['id', 'p1'] })
+    expect(calls).toContainEqual({ table: 'measurements', op: 'eq', args: ['status', 'confirmed'] })
+    expect(calls).toContainEqual({ table: 'measurements', op: 'in', args: ['kind', ['weight', 'waist']] })
+    expect(calls).toContainEqual({ table: 'feedback', op: 'not', args: ['submitted_at', 'is', null] })
+    expect(calls).toContainEqual({ table: 'doses', op: 'limit', args: [1] })
+  })
+
+  it('a patient that is not hers is null', async () => {
+    const { db } = fakeDb({})
+    expect(await supabasePatientRepository(db).load('x')).toBeNull()
+  })
+
+  it('saves both consult dates', async () => {
+    const { db, calls } = fakeDb({})
+    await supabasePatientRepository(db).saveConsults('p1', { first_consult_date: '2026-11-18', next_consult_date: null })
+    expect(calls.find((c) => c.op === 'update')?.args[0]).toEqual({ first_consult_date: '2026-11-18', next_consult_date: null })
+  })
+
+  it('a refused session is a clear message', async () => {
+    const { db } = fakeDb({ patients: { error: { code: '42501', message: 'denied' } } })
+    await expect(supabasePatientRepository(db).saveConsults('p1', { first_consult_date: '2026-11-18', next_consult_date: null })).rejects.toThrow(
+      'A sessão terminou ou não tem acesso. Entre de novo.',
+    )
+  })
+})
