@@ -56,14 +56,14 @@ select pg_temp.first_consult(8);
 select lives_ok($$select pg_temp.send(7)$$, 'on the feedback day: accepted');
 delete from public.feedback;
 
--- C = L - 15: today is the next feedback day, the last day the first week is open.
-select pg_temp.first_consult(15);
-select lives_ok($$select pg_temp.send(14)$$, 'on the next feedback day: still accepted');
+-- C = L - 14: today is the next feedback day (week_end + 7), the last day the first week is open.
+select pg_temp.first_consult(14);
+select lives_ok($$select pg_temp.send(13)$$, 'on the next feedback day: still accepted');
 delete from public.feedback;
 
--- C = L - 16: the next feedback day has passed.
-select pg_temp.first_consult(16);
-select throws_ok($$select pg_temp.send(15)$$, '42501', null, 'after the next feedback day: refused');
+-- C = L - 15: the next feedback day was yesterday.
+select pg_temp.first_consult(15);
+select throws_ok($$select pg_temp.send(14)$$, '42501', null, 'after the next feedback day: refused');
 
 -- ---------------------------------------------------------------------------
 -- Weeks follow the count from the first consult
@@ -88,7 +88,11 @@ reset role;
 
 -- Two weeks later the same feedback is closed: C moves back 14 days, so the week started at L - 23.
 -- The professional's claims, so the guard on feedback lets the week move.
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}', true);
+-- With the login's second step (aal2, authenticator app), as every professional rule requires (INU-45).
+select set_config('request.jwt.claims', json_build_object(
+  'sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint))
+)::text, true);
 select pg_temp.first_consult(24);
 update public.feedback set week_start = pg_temp.lisbon_today() - 23, week_end = pg_temp.lisbon_today() - 17;
 set local role authenticated;
