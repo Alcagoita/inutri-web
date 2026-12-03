@@ -1,6 +1,14 @@
 import { FunctionRegion, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js'
 import type { InviteRefusal } from '../../../supabase/functions/invite-patient/rules'
-import { reactivatedStatus, type FeedbackMark, type Patient, type PatientDraft, type PlanSpan, type Weight } from './model'
+import {
+  reactivatedStatus,
+  type FeedbackMark,
+  type NewPatientDraft,
+  type Patient,
+  type PatientDraft,
+  type PlanSpan,
+  type Weight,
+} from './model'
 
 export interface PatientsData {
   patients: Patient[]
@@ -12,10 +20,12 @@ export interface PatientsData {
 /** Everything the patients page reads and writes. */
 export interface PatientsRepository {
   load(): Promise<PatientsData>
-  /** Creates the patient (status `invited`) and returns her id. */
-  create(draft: PatientDraft): Promise<string>
+  /** Creates the patient without the app (status `no_app`) and returns her id. It sends nothing (INU-51). */
+  create(draft: NewPatientDraft): Promise<string>
   update(id: string, draft: PatientDraft): Promise<void>
-  /** Sends the invite email (a new 6-digit code each time). */
+  /** Saves her email, asked when inviting a patient who had none. */
+  setEmail(id: string, email: string): Promise<void>
+  /** Creates her account and sends the invite email (a new 6-digit code each time); she becomes invited. */
   invite(id: string): Promise<void>
   setAccess(patient: Patient, active: boolean): Promise<void>
 }
@@ -109,7 +119,7 @@ export function supabasePatientsRepository(db: SupabaseClient): PatientsReposito
       if (!professionalId) throw new PatientsError('A sessão terminou. Entre de novo.')
       const { data, error } = await db
         .from('patients')
-        .insert({ ...draft, professional_id: professionalId, status: 'invited' })
+        .insert({ ...draft, professional_id: professionalId })
         .select('id')
         .single()
       if (error) fail(error, 'criar a paciente')
@@ -119,6 +129,11 @@ export function supabasePatientsRepository(db: SupabaseClient): PatientsReposito
     async update(id, draft) {
       const { error } = await db.from('patients').update(draft).eq('id', id)
       if (error) fail(error, 'guardar a paciente')
+    },
+
+    async setEmail(id, email) {
+      const { error } = await db.from('patients').update({ email }).eq('id', id)
+      if (error) fail(error, 'guardar o email')
     },
 
     async invite(id) {

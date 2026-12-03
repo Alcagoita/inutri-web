@@ -167,19 +167,55 @@ describe('access to the app', () => {
 })
 
 describe('validatePatient', () => {
-  it('asks for name, a valid email and the group', () => {
-    const result = validatePatient({ name: ' ', email: 'sem-arroba', group: '', next_consult_date: '' })
+  it('asks for name, a valid email when one is written, the group and the consult date', () => {
+    const result = validatePatient({ name: ' ', email: 'sem-arroba', group: '', first_consult_date: '' }, 'new')
     expect(result).toEqual({
-      errors: { name: 'Escreva o nome.', email: 'Escreva um email válido.', group: 'Escolha o grupo.' },
+      errors: {
+        name: 'Escreva o nome.',
+        email: 'Escreva um email válido.',
+        group: 'Escolha o grupo.',
+        first_consult_date: 'Escreva a data da consulta.',
+      },
     })
   })
-  it('tidies the name and email', () => {
-    expect(
-      validatePatient({ name: '  Ana   Martins ', email: ' Ana.M@Exemplo.PT ', group: 'glp1', next_consult_date: '2026-12-07' }),
-    ).toEqual({ draft: { name: 'Ana Martins', email: 'ana.m@exemplo.pt', on_glp1: true, next_consult_date: '2026-12-07' } })
+  it('creates her without an email, with the consult date', () => {
+    expect(validatePatient({ name: '  Gil   Matos ', email: ' ', group: 'no-glp1', first_consult_date: '2026-12-02' }, 'new')).toEqual({
+      draft: { name: 'Gil Matos', email: null, on_glp1: false, first_consult_date: '2026-12-02' },
+    })
   })
-  it('leaves the next consult empty when not booked', () => {
-    const result = validatePatient({ name: 'Bruno', email: 'b@exemplo.pt', group: 'no-glp1', next_consult_date: '' })
-    expect(result).toEqual({ draft: { name: 'Bruno', email: 'b@exemplo.pt', on_glp1: false, next_consult_date: null } })
+  it('tidies the email', () => {
+    expect(validatePatient({ name: 'Ana', email: ' Ana.M@Exemplo.PT ', group: 'glp1', first_consult_date: '2026-12-02' }, 'new')).toEqual({
+      draft: { name: 'Ana', email: 'ana.m@exemplo.pt', on_glp1: true, first_consult_date: '2026-12-02' },
+    })
+  })
+  it('editing does not touch the consult date', () => {
+    expect(validatePatient({ name: 'Ana', email: '', group: 'glp1', first_consult_date: '' }, 'edit')).toEqual({
+      draft: { name: 'Ana', email: null, on_glp1: true },
+    })
+  })
+  it('a patient already invited keeps an email', () => {
+    expect(validatePatient({ name: 'Eva', email: '', group: 'glp1', first_consult_date: '' }, 'edit', true)).toEqual({
+      errors: { email: 'Esta paciente já foi convidada: o email é necessário.' },
+    })
   })
 })
+
+describe('filters by app status', () => {
+  it('counts each status', () => {
+    const mixed = buildRows(
+      [
+        patient('gil', 'Gil Matos', { status: 'no_app', email: null, invited_at: null, activated_at: null }),
+        patient('eva', 'Eva Lopes', { status: 'invited', activated_at: null }),
+        patient('ana', 'Ana Martins'),
+      ],
+      [],
+      [],
+      [],
+      TODAY,
+    )
+    expect(countBy(mixed, 'app-no_app')).toBe(1)
+    expect(filterPatients(mixed, '', 'app-invited').map((r) => r.id)).toEqual(['eva'])
+    expect(filterPatients(mixed, 'gil', 'all').map((r) => r.id)).toEqual(['gil'])
+  })
+})
+

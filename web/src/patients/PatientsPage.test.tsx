@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PatientsPage } from './PatientsPage'
 import { PatientsError, type PatientsData, type PatientsRepository } from './repository'
-import { reactivatedStatus, type Patient } from './model'
+import { reactivatedStatus, type NewPatientDraft, type Patient } from './model'
 
 // Made-up patients only.
 const TODAY = '2026-12-02'
@@ -40,30 +40,39 @@ function fakeRepository(start: Partial<PatientsData> = {}) {
     ...start,
   }
   const invites: string[] = []
+  const created: NewPatientDraft[] = []
   let failInvite = false
   const repo: PatientsRepository = {
     async load() {
       return structuredClone(data)
     },
     async create(draft) {
-      if (data.patients.some((p) => p.email === draft.email)) throw new PatientsError('Já existe uma paciente com este email.')
+      if (draft.email && data.patients.some((p) => p.email === draft.email))
+        throw new PatientsError('Já existe uma paciente com este email.')
       const id = `p${data.patients.length + 1}`
-      data.patients.push({ id, ...draft, status: 'invited', invited_at: null, activated_at: null })
+      const { first_consult_date: _first, ...rest } = draft
+      created.push(draft)
+      data.patients.push({ id, ...rest, status: 'no_app', invited_at: null, activated_at: null, next_consult_date: null })
       return id
     },
     async update(id, draft) {
       Object.assign(data.patients.find((p) => p.id === id)!, draft)
     },
+    async setEmail(id, email) {
+      data.patients.find((p) => p.id === id)!.email = email
+    },
     async invite(id) {
       if (failInvite) throw new PatientsError('O email do convite não seguiu. Tente outra vez daqui a pouco.')
       invites.push(id)
+      const p = data.patients.find((x) => x.id === id)!
+      if (p.status === 'no_app') Object.assign(p, { status: 'invited', invited_at: '2026-12-02T10:00:00Z' })
     },
     async setAccess(patient, active) {
       const p = data.patients.find((x) => x.id === patient.id)! as Patient
       p.status = active ? reactivatedStatus(p) : 'deactivated'
     },
   }
-  return { repo, data, invites, failInvite: () => (failInvite = true) }
+  return { repo, data, invites, created, failInvite: () => (failInvite = true) }
 }
 
 const table = () => screen.findByRole('table')
@@ -83,7 +92,7 @@ describe('patients list', () => {
     const eva = within(await rowOf('Eva Lopes'))
     expect(eva.getByText('Ainda sem plano')).toBeInTheDocument()
     expect(eva.getByText('Por marcar')).toBeInTheDocument()
-    expect(eva.getByText('Convite enviado')).toBeInTheDocument()
+    expect(eva.getByText('Convidada')).toBeInTheDocument()
   })
 
   it('searches and filters', async () => {
@@ -125,60 +134,134 @@ describe('patients list', () => {
 })
 
 describe('create a patient', () => {
-  async function fillNew(name: string, email: string) {
+  async function fillNew(name: string, email = '') {
     await userEvent.click(await screen.findByRole('button', { name: '+ Criar paciente' }))
     await userEvent.type(screen.getByLabelText('Nome'), name)
-    await userEvent.type(screen.getByLabelText('Email'), email)
+    if (email) await userEvent.type(screen.getByLabelText('Email (opcional)'), email)
     await userEvent.click(screen.getByLabelText('Sem GLP-1'))
-    await userEvent.click(screen.getByRole('button', { name: 'Criar e enviar convite' }))
   }
 
-  it('creates her and sends the invite with a 6-digit code', async () => {
-    const { repo, data, invites } = fakeRepository()
+  it('creates her without the app and sends nothing; the consult date is today by default', async () => {
+    const { repo, invites, created } = fakeRepository()
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    await fillNew('Filipa Rocha')
+    expect(screen.queryByLabelText('Próxima consulta')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Data da consulta')).toHaveValue(TODAY)
+    await userEvent.click(screen.getByRole('button', { name: 'Criar paciente' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Filipa Rocha foi criada, sem app.')
+    expect(created).toEqual([{ name: 'Filipa Rocha', email: null, on_glp1: false, first_consult_date: TODAY }])
+    expect(invites).toEqual([])
+    const row = within(await rowOf('Filipa Rocha'))
+    expect(row.getByText('Sem app')).toBeInTheDocument()
+    expect(row.getByText('Por marcar')).toBeInTheDocument()
+  })
+
+  it('keeps an email typed when creating her, and the consult date chosen', async () => {
+    const { repo, created } = fakeRepository()
     render(<PatientsPage repository={repo} today={TODAY} />)
     await fillNew('Filipa Rocha', 'Filipa.R@Exemplo.pt')
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Filipa Rocha foi criada. O convite seguiu para filipa.r@exemplo.pt, com um código de 6 dígitos',
-    )
-    expect(data.patients.at(-1)).toMatchObject({ name: 'Filipa Rocha', email: 'filipa.r@exemplo.pt', on_glp1: false })
-    expect(invites).toEqual(['p3'])
-    expect(within(await rowOf('Filipa Rocha')).getByText('Convite enviado')).toBeInTheDocument()
+    await userEvent.clear(screen.getByLabelText('Data da consulta'))
+    await userEvent.type(screen.getByLabelText('Data da consulta'), '2026-11-28')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar paciente' }))
+    await screen.findByRole('status')
+    expect(created[0]).toEqual({ name: 'Filipa Rocha', email: 'filipa.r@exemplo.pt', on_glp1: false, first_consult_date: '2026-11-28' })
   })
 
   it('checks the form before saving', async () => {
     const { repo, data } = fakeRepository()
     render(<PatientsPage repository={repo} today={TODAY} />)
     await userEvent.click(await screen.findByRole('button', { name: '+ Criar paciente' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Criar e enviar convite' }))
+    await userEvent.clear(screen.getByLabelText('Data da consulta'))
+    await userEvent.type(screen.getByLabelText('Email (opcional)'), 'sem-arroba')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar paciente' }))
     expect(screen.getByText('Escreva o nome.')).toBeInTheDocument()
+    expect(screen.getByText('Escreva um email válido.')).toBeInTheDocument()
     expect(screen.getByText('Escolha o grupo.')).toBeInTheDocument()
+    expect(screen.getByText('Escreva a data da consulta.')).toBeInTheDocument()
     expect(data.patients).toHaveLength(2)
   })
 
   it('refuses an email already in use', async () => {
     render(<PatientsPage repository={fakeRepository().repo} today={TODAY} />)
     await fillNew('Outra Ana', 'ana.m@exemplo.pt')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar paciente' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Já existe uma paciente com este email.')
   })
+})
 
-  it('keeps the patient when the invite fails, and says to send it again', async () => {
+describe('invite to the app', () => {
+  const gil: Patient = {
+    id: 'p3',
+    name: 'Gil Matos',
+    email: null,
+    on_glp1: false,
+    status: 'no_app',
+    invited_at: null,
+    activated_at: null,
+    next_consult_date: null,
+  }
+
+  it('asks the email of a patient who has none, then sends the invite; she becomes invited', async () => {
+    const { repo, data, invites } = fakeRepository()
+    data.patients.push({ ...gil })
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Gil Matos' }))
+    expect(screen.queryByRole('button', { name: 'Desativar acesso' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar para a app' }))
+    expect(screen.getByText('Escreva um email válido para enviar o convite.')).toBeInTheDocument()
+    expect(invites).toEqual([])
+    await userEvent.type(screen.getByLabelText('Email para o convite'), 'Gil.M@Exemplo.pt')
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar para a app' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Convite enviado para gil.m@exemplo.pt')
+    expect(data.patients[2]).toMatchObject({ email: 'gil.m@exemplo.pt', status: 'invited' })
+    expect(invites).toEqual(['p3'])
+    expect(within(await rowOf('Gil Matos')).getByText('Convidada')).toBeInTheDocument()
+  })
+
+  it('invites a patient who already has an email, without asking it again', async () => {
+    const { repo, data, invites } = fakeRepository()
+    data.patients.push({ ...gil, email: 'gil.m@exemplo.pt' })
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Gil Matos' }))
+    expect(screen.queryByLabelText('Email para o convite')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar para a app' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Convite enviado para gil.m@exemplo.pt')
+    expect(invites).toEqual(['p3'])
+  })
+
+  it('says when the invite fails, and the patient stays without the app', async () => {
     const { repo, data, failInvite } = fakeRepository()
+    data.patients.push({ ...gil, email: 'gil.m@exemplo.pt' })
     failInvite()
     render(<PatientsPage repository={repo} today={TODAY} />)
-    await fillNew('Filipa Rocha', 'filipa.r@exemplo.pt')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Filipa Rocha foi criada, mas o convite não seguiu')
-    expect(data.patients).toHaveLength(3)
-    expect(screen.getByRole('button', { name: 'Reenviar convite' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Gil Matos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar para a app' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('O email do convite não seguiu.')
+    expect(data.patients[2].status).toBe('no_app')
+  })
+
+  it('filters by app status', async () => {
+    const { repo, data } = fakeRepository()
+    data.patients.push({ ...gil })
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    await table()
+    await userEvent.click(screen.getByRole('button', { name: 'Sem app (1)' }))
+    expect(screen.getByRole('link', { name: 'Gil Matos' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ana Martins' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ativa (1)' }))
+    expect(screen.getByRole('link', { name: 'Ana Martins' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Gil Matos' })).not.toBeInTheDocument()
   })
 })
 
 describe('edit and access', () => {
-  it('saves the next consult, shown in the list', async () => {
+  it('saves her changes, shown in the list', async () => {
     render(<PatientsPage repository={fakeRepository().repo} today={TODAY} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Editar Eva Lopes' }))
-    await userEvent.type(screen.getByLabelText('Próxima consulta'), '2026-12-20')
+    expect(screen.queryByLabelText('Próxima consulta')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Com GLP-1'))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(within(await rowOf('Eva Lopes')).getByText('20 dez')).toBeInTheDocument()
+    expect(within(await rowOf('Eva Lopes')).getByText('Com GLP-1')).toBeInTheDocument()
   })
 
   it('sends the invite again to an invited patient', async () => {
