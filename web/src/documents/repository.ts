@@ -23,7 +23,7 @@ export interface DocumentRepository {
 type DbError = { code?: string; message?: string; statusCode?: string }
 
 function fail(error: DbError, doing: string): never {
-  console.error(doing, error)
+  console.error(doing, error.code)
   if (error.code === '42501' || error.code === 'PGRST301' || error.statusCode === '403')
     throw new PatientsError('A sessão terminou ou não tem acesso. Entre de novo.')
   throw new PatientsError(`Não foi possível ${doing}. Tente outra vez.`)
