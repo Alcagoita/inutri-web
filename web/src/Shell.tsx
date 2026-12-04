@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-export type Section = 'pacientes' | 'alimentos'
+export type Section = 'pacientes' | 'alimentos' | 'reports'
 
 const SECTIONS: { id: Section; label: string; href: string }[] = [
   { id: 'pacientes', label: 'Pacientes', href: '#/' },
   { id: 'alimentos', label: 'Alimentos', href: '#/alimentos' },
+  { id: 'reports', label: 'Reports', href: '#/reports' },
 ]
 
 /** The website's frame after login: top bar with the sections, her name and "Sair". */
@@ -12,11 +13,14 @@ export function Shell({
   current,
   name,
   signOut,
+  badges = {},
   children,
 }: {
   current: Section
   name: string | null
   signOut: () => void
+  /** A count next to a section, such as new reports. */
+  badges?: Partial<Record<Section, number>>
   children: ReactNode
 }) {
   return (
@@ -28,6 +32,12 @@ export function Shell({
             {SECTIONS.map((s) => (
               <a key={s.id} href={s.href} aria-current={s.id === current ? 'page' : undefined}>
                 {s.label}
+                {!!badges[s.id] && (
+                  <span className="badge">
+                    {badges[s.id]}
+                    <span className="visually-hidden"> novos</span>
+                  </span>
+                )}
               </a>
             ))}
           </nav>
