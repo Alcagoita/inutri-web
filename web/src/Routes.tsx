@@ -12,6 +12,11 @@ import { readServerConfig, supabase } from './server'
 import { readPatientRoute } from './patients/summary'
 import { NewReportsCounter, ReportsPage } from './reports/ReportsPage'
 import { supabaseReportsRepository } from './reports/repository'
+import { supabaseClinicalRepository } from './clinical/repository'
+import { supabaseMeasureRepository } from './measures/repository'
+import { supabasePlanRepository } from './plans/repository'
+import { LibraryPage } from './documents/LibraryPage'
+import { supabaseDocumentRepository } from './documents/repository'
 
 /** The website's pages, by address hash. Every page sits behind the two-step login (INU-6): nothing shows before both steps are done. */
 export function Routes() {
@@ -24,9 +29,10 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, reports } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, reports } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
-    if (!config) return { api: null, foods: null, patients: null, patient: null, reports: null }
+    if (!config)
+      return { api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null, clinical: null, reports: null }
     const client = supabase(config)
     return {
       api: supabaseAuth(client),
@@ -34,13 +40,18 @@ export function Routes() {
       patients: supabasePatientsRepository(client),
       patient: supabasePatientRepository(client),
       reports: supabaseReportsRepository(client),
+      clinical: supabaseClinicalRepository(client),
+      measures: supabaseMeasureRepository(client),
+      plans: supabasePlanRepository(client),
+      documents: supabaseDocumentRepository(client),
     }
   }, [])
 
   const [newReports, setNewReports] = useState(0)
   const countReports = useCallback((n: number) => setNewReports(n), [])
 
-  const section = hash === '#/alimentos' ? 'alimentos' : hash === '#/reports' ? 'reports' : 'pacientes'
+  const section =
+    hash === '#/alimentos' ? 'alimentos' : hash === '#/documentos' ? 'documentos' : hash === '#/reports' ? 'reports' : 'pacientes'
   const open = readPatientRoute(hash)
   return (
     <App api={api}>
@@ -49,10 +60,12 @@ export function Routes() {
           <NewReportsCounter repository={reports} hash={hash} onCount={countReports} />
           {section === 'alimentos' ? (
             <FoodsPage repository={foods} />
+          ) : section === 'documentos' ? (
+            <LibraryPage repository={documents} />
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} />
           ) : (
             <PatientsPage repository={patients} />
           )}

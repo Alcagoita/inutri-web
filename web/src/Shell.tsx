@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-export type Section = 'pacientes' | 'alimentos' | 'reports'
+export type Section = 'pacientes' | 'alimentos' | 'documentos' | 'reports'
 
 const SECTIONS: { id: Section; label: string; href: string }[] = [
   { id: 'pacientes', label: 'Pacientes', href: '#/' },
   { id: 'alimentos', label: 'Alimentos', href: '#/alimentos' },
+  { id: 'documentos', label: 'Documentos', href: '#/documentos' },
   { id: 'reports', label: 'Reports', href: '#/reports' },
 ]
 
