@@ -75,7 +75,7 @@ export function Routes() {
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consent={consent} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consent={consent} professional={session.name} />
           ) : (
             <PatientsPage repository={patients} />
           )}
