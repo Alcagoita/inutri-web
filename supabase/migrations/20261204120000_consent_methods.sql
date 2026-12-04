@@ -21,6 +21,23 @@ alter table public.consents add constraint consents_method_coherent check (
       and (document_path is null or document_path like patient_id::text || '/%'))
 );
 
+-- When the consent was given is set by the server for `app` and `email`, so nobody backdates or future-dates it.
+-- A `manual` consent keeps the date the professional records (the paper may have been signed days before), but never
+-- a date in the future.
+create function public.consents_set_accepted_at() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.method in ('app', 'email') then
+    new.accepted_at := now();
+  elsif new.accepted_at > now() then
+    raise exception 'A consent cannot be dated in the future.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+create trigger consents_set_accepted_at before insert on public.consents
+  for each row execute function public.consents_set_accepted_at();
+
 -- ---------------------------------------------------------------------------
 -- consent_requests: consent asked by email; only the token's hash is kept
 -- ---------------------------------------------------------------------------

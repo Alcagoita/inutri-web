@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'prof.a@exemplo.pt', now()),
@@ -63,9 +63,13 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1', 'aal2');
 
 select lives_ok(
   $$insert into public.consents (patient_id, text_version, accepted_at, method, recorded_by, document_path)
-    values ('10000000-0000-0000-0000-000000000001', 'v1', '2026-12-02', 'manual', 'professional',
+    values ('10000000-0000-0000-0000-000000000001', 'v1', current_date - 2, 'manual', 'professional',
             '10000000-0000-0000-0000-000000000001/consentimento.pdf')$$,
   'professional records a manual consent for her patient without an email');
+select throws_ok(
+  $$insert into public.consents (patient_id, text_version, accepted_at, method, recorded_by)
+    values ('10000000-0000-0000-0000-000000000001', 'v1', now() + interval '2 days', 'manual', 'professional')$$,
+  '23514', null, 'a manual consent cannot be dated in the future');
 select throws_ok(
   $$insert into public.consents (patient_id, text_version, method, recorded_by)
     values ('10000000-0000-0000-0000-000000000003', 'v1', 'manual', 'professional')$$,
@@ -154,9 +158,11 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1', 'aal1');
 select is((select count(id)::int from public.consents where method = 'app'), 0,
           'an email consent does not count for the app: she still has to give one there');
 select lives_ok(
-  $$insert into public.consents (patient_id, text_version, method, recorded_by)
-    values ('10000000-0000-0000-0000-000000000002', 'v1', 'app', 'patient')$$,
+  $$insert into public.consents (patient_id, text_version, accepted_at, method, recorded_by)
+    values ('10000000-0000-0000-0000-000000000002', 'v1', '2020-01-01', 'app', 'patient')$$,
   'the patient gives her consent in the app');
+select is((select accepted_at from public.consents where method = 'app'), now(),
+          'the server sets when an app consent was given, whatever date was sent');
 select is((select count(id)::int from public.consents), 2, 'she reads both of her consents, email and app');
 select throws_ok(
   $$insert into public.consents (patient_id, text_version, method, recorded_by)
