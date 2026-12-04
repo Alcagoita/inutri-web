@@ -90,8 +90,10 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
     },
 
     async removeAttachment(a) {
+      // The file first, and checked: if it cannot be removed the row stays and she can try again, so a health
+      // document is never left in the bucket with nothing pointing to it.
+      check(await db.storage.from(BUCKET).remove([a.storage_path]), 'retirar o anexo')
       check(await db.from('clinical_attachments').delete().eq('id', a.id), 'retirar o anexo')
-      await db.storage.from(BUCKET).remove([a.storage_path])
     },
 
     async link(a) {

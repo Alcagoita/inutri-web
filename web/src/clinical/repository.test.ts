@@ -3,7 +3,7 @@ import { supabaseClinicalRepository } from './repository'
 import type { ClinicalRecord } from './model'
 
 // A small stand-in for the Supabase client: records table and storage calls. Made-up data only.
-function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {}) {
+function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {}, removeError: unknown = null) {
   const calls: { table: string; op: string; args: unknown[] }[] = []
   const db = {
     from(table: string) {
@@ -22,7 +22,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
       from(bucket: string) {
         const record = (op: string) => async (...args: unknown[]) => {
           calls.push({ table: `storage:${bucket}`, op, args })
-          return { data: op === 'createSignedUrl' ? { signedUrl: 'https://eu.example/signed' } : {}, error: null }
+          return { data: op === 'createSignedUrl' ? { signedUrl: 'https://eu.example/signed' } : {}, error: op === 'remove' ? removeError : null }
         }
         return { upload: record('upload'), remove: record('remove'), createSignedUrl: record('createSignedUrl') }
       },
@@ -100,8 +100,19 @@ describe('supabaseClinicalRepository', () => {
     const repo = supabaseClinicalRepository(db)
     const a = { id: 'a1', name: 'Análises', storage_path: 'pat-1/a1.pdf', created_at: '2026-12-01T10:00:00Z' }
     await repo.removeAttachment(a)
-    expect(calls.at(-1)).toEqual({ table: 'storage:clinical', op: 'remove', args: [['pat-1/a1.pdf']] })
+    // The file goes first, then the row.
+    const removed = calls.filter((c) => c.op === 'remove' || c.op === 'delete')
+    expect(removed[0]).toEqual({ table: 'storage:clinical', op: 'remove', args: [['pat-1/a1.pdf']] })
+    expect(removed[1].table).toBe('clinical_attachments')
     expect(await repo.link(a)).toBe('https://eu.example/signed')
     expect(calls.at(-1)!.args).toEqual(['pat-1/a1.pdf', 60, { download: 'Análises.pdf' }])
+  })
+
+  it('keeps the row when the file cannot be removed, so she can try again', async () => {
+    const { db, calls } = fakeDb({}, { statusCode: '500' })
+    const repo = supabaseClinicalRepository(db)
+    const a = { id: 'a1', name: 'Análises', storage_path: 'pat-1/a1.pdf', created_at: '2026-12-01T10:00:00Z' }
+    await expect(repo.removeAttachment(a)).rejects.toThrow()
+    expect(calls.some((c) => c.table === 'clinical_attachments' && c.op === 'delete')).toBe(false)
   })
 })
