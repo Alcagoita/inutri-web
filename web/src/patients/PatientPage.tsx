@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { groupLabel, lisbonToday, shortDate } from './model'
 import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
+import { Evolution } from '../measures/Evolution'
+import type { MeasureRepository } from '../measures/repository'
 import {
   TABS,
   patientHref,
@@ -30,11 +32,14 @@ export function PatientPage({
   id,
   tab,
   repository,
+  measures = null,
   today = lisbonToday(),
 }: {
   id: string
   tab: PatientTab
   repository: PatientRepository | null
+  /** Measurements and doses (INU-13). */
+  measures?: MeasureRepository | null
   today?: string
 }) {
   const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
@@ -184,15 +189,18 @@ export function PatientPage({
       </nav>
 
       {tab === 'resumo' ? (
-        <section className="summary" aria-label="Resumo">
-          {summaryCards(data, today).map((c) => (
-            <article key={c.title} className="summary-card card">
-              <h2>{c.title}</h2>
-              <p className="summary-value">{c.value}</p>
-              <p className="muted small">{c.note}</p>
-            </article>
-          ))}
-        </section>
+        <>
+          <section className="summary" aria-label="Resumo">
+            {summaryCards(data, today).map((c) => (
+              <article key={c.title} className="summary-card card">
+                <h2>{c.title}</h2>
+                <p className="summary-value">{c.value}</p>
+                <p className="muted small">{c.note}</p>
+              </article>
+            ))}
+          </section>
+          {measures && <Evolution patient={p} repository={measures} today={today} onSaved={() => void load()} />}
+        </>
       ) : (
         <section className="card" aria-label={TABS.find((t) => t.id === tab)!.label}>
           <p className="muted">{COMING[tab]}</p>

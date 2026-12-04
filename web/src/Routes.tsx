@@ -10,6 +10,7 @@ import { Shell } from './Shell'
 import { supabaseFoodsRepository } from './foods/repository'
 import { readServerConfig, supabase } from './server'
 import { readPatientRoute } from './patients/summary'
+import { supabaseMeasureRepository } from './measures/repository'
 
 /** The website's pages, by address hash. Every page sits behind the two-step login (INU-6): nothing shows before both steps are done. */
 export function Routes() {
@@ -22,15 +23,16 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient } = useMemo(() => {
+  const { api, foods, patients, patient, measures } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
-    if (!config) return { api: null, foods: null, patients: null, patient: null }
+    if (!config) return { api: null, foods: null, patients: null, patient: null, measures: null }
     const client = supabase(config)
     return {
       api: supabaseAuth(client),
       foods: supabaseFoodsRepository(client),
       patients: supabasePatientsRepository(client),
       patient: supabasePatientRepository(client),
+      measures: supabaseMeasureRepository(client),
     }
   }, [])
 
@@ -43,7 +45,7 @@ export function Routes() {
           {section === 'alimentos' ? (
             <FoodsPage repository={foods} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} measures={measures} />
           ) : (
             <PatientsPage repository={patients} />
           )}
