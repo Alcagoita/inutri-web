@@ -252,6 +252,35 @@ a.patient-name { color: var(--rind); }
   .patients { padding-left: 16px; padding-right: 16px; }
 }
 
+/* Evolução e registos (INU-13) */
+.evolution h2, #records-title { margin: 0; font-size: 18px; color: var(--rind); }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.section-head p { margin: 4px 0 0; }
+.unit-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart-grid line { stroke: #efe9de; stroke-width: 1; }
+.chart-label text { font-size: 11px; fill: #5e574f; }
+.chart-line { fill: none; stroke: var(--rind); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.chart-point circle { fill: #fff; stroke: var(--rind); stroke-width: 2; }
+.chart-dose-line line { stroke: var(--rind); stroke-width: 1; stroke-dasharray: 3 4; }
+.chart-dose rect, .legend-dose { fill: var(--lime); stroke: var(--rind); stroke-width: 1.5; }
+.chart-dose text { font-size: 11px; font-weight: 600; fill: var(--rind); }
+.legend-line { fill: var(--rind); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #5e574f; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.measure-form { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--card-line); border-radius: 12px; padding: 16px; background: #fff; }
+.measure-form h3 { margin: 0; font-size: 16px; color: var(--rind); }
+.measure-form p { margin: 0; }
+.measure-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.measure-fields input, .measure-fields select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; min-width: 0; }
+.with-unit { display: flex; gap: 6px; }
+.with-unit input { flex: 1; width: 100%; }
+.records-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px; font-variant-numeric: tabular-nums; }
+.records-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.records-table td { padding: 10px; border-top: 1px solid #efe9de; }
+.records-table .num { text-align: right; }
+.records-table tr.pending td { background: #fdf8ee; }
+
 /* Folha do plano (INU-10) */
 .plan { display: flex; flex-direction: column; gap: 16px; }
 .plan h2 { margin: 0 0 4px; font-size: 20px; color: var(--rind); }

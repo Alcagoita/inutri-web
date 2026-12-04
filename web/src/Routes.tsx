@@ -10,6 +10,7 @@ import { Shell } from './Shell'
 import { supabaseFoodsRepository } from './foods/repository'
 import { readServerConfig, supabase } from './server'
 import { readPatientRoute } from './patients/summary'
+import { supabaseMeasureRepository } from './measures/repository'
 import { supabasePlanRepository } from './plans/repository'
 import { LibraryPage } from './documents/LibraryPage'
 import { supabaseDocumentRepository } from './documents/repository'
@@ -25,15 +26,16 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
-    if (!config) return { api: null, foods: null, patients: null, patient: null, plans: null, documents: null }
+    if (!config) return { api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null }
     const client = supabase(config)
     return {
       api: supabaseAuth(client),
       foods: supabaseFoodsRepository(client),
       patients: supabasePatientsRepository(client),
       patient: supabasePatientRepository(client),
+      measures: supabaseMeasureRepository(client),
       plans: supabasePlanRepository(client),
       documents: supabaseDocumentRepository(client),
     }
@@ -50,7 +52,7 @@ export function Routes() {
           ) : section === 'documentos' ? (
             <LibraryPage repository={documents} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} />
           ) : (
             <PatientsPage repository={patients} />
           )}

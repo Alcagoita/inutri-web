@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { groupLabel, lisbonToday, shortDate } from './model'
 import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
+import { Evolution } from '../measures/Evolution'
+import type { MeasureRepository } from '../measures/repository'
 import { PlanSheet } from '../plans/PlanSheet'
 import type { PlanRepository } from '../plans/repository'
 import { PatientDocuments } from '../documents/PatientDocuments'
@@ -32,6 +34,7 @@ export function PatientPage({
   id,
   tab,
   repository,
+  measures = null,
   plans = null,
   documents = null,
   today = lisbonToday(),
@@ -39,6 +42,8 @@ export function PatientPage({
   id: string
   tab: PatientTab
   repository: PatientRepository | null
+  /** Measurements and doses (INU-13). */
+  measures?: MeasureRepository | null
   /** The plan sheet's data (INU-10). */
   plans?: PlanRepository | null
   /** The document library (INU-12). */
@@ -192,15 +197,18 @@ export function PatientPage({
       </nav>
 
       {tab === 'resumo' ? (
-        <section className="summary" aria-label="Resumo">
-          {summaryCards(data, today).map((c) => (
-            <article key={c.title} className="summary-card card">
-              <h2>{c.title}</h2>
-              <p className="summary-value">{c.value}</p>
-              <p className="muted small">{c.note}</p>
-            </article>
-          ))}
-        </section>
+        <>
+          <section className="summary" aria-label="Resumo">
+            {summaryCards(data, today).map((c) => (
+              <article key={c.title} className="summary-card card">
+                <h2>{c.title}</h2>
+                <p className="summary-value">{c.value}</p>
+                <p className="muted small">{c.note}</p>
+              </article>
+            ))}
+          </section>
+          {measures && <Evolution patient={p} repository={measures} today={today} onSaved={() => void load()} />}
+        </>
       ) : tab === 'plano' ? (
         plans ? (
           <PlanSheet patient={p} repository={plans} today={today} onSaved={() => void load()} />
