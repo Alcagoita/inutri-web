@@ -251,3 +251,21 @@ a.patient-name { color: var(--rind); }
 @media (max-width: 520px) {
   .patients { padding-left: 16px; padding-right: 16px; }
 }
+
+/* Biblioteca e documentos da paciente (INU-12) */
+.doc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.doc-head p { margin: 4px 0 0; }
+.doc-form { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--card-line); border-radius: 12px; padding: 16px; background: #fff; }
+.doc-form h3 { margin: 0; font-size: 16px; color: var(--rind); }
+.doc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.doc-fields input:not([type='file']), .doc-rename input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.doc-list { list-style: none; margin: 0; padding: 0; }
+.doc-list.card { padding: 6px 22px; gap: 0; }
+.doc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid #efe9de; }
+.doc-list li:first-child { border-top: 0; }
+.doc-list li.given .doc-name { color: var(--rind); }
+.doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.doc-main.check { flex-direction: row; align-items: center; gap: 10px; }
+.doc-name { font-weight: 600; }
+.doc-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.doc-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

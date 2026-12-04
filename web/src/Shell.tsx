@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-export type Section = 'pacientes' | 'alimentos'
+export type Section = 'pacientes' | 'alimentos' | 'documentos'
 
 const SECTIONS: { id: Section; label: string; href: string }[] = [
   { id: 'pacientes', label: 'Pacientes', href: '#/' },
   { id: 'alimentos', label: 'Alimentos', href: '#/alimentos' },
+  { id: 'documentos', label: 'Documentos', href: '#/documentos' },
 ]
 
 /** The website's frame after login: top bar with the sections, her name and "Sair". */
