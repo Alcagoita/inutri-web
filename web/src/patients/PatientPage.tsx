@@ -35,6 +35,7 @@ export function PatientPage({
   measures = null,
   plans = null,
   documents = null,
+  professional = null,
   today = lisbonToday(),
 }: {
   id: string
@@ -48,6 +49,8 @@ export function PatientPage({
   plans?: PlanRepository | null
   /** The document library (INU-12). */
   documents?: DocumentRepository | null
+  /** The signed-in professional's name, for the printed plan (INU-52). */
+  professional?: string | null
   today?: string
 }) {
   const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
@@ -211,7 +214,7 @@ export function PatientPage({
         </>
       ) : tab === 'plano' ? (
         plans ? (
-          <PlanSheet patient={p} repository={plans} today={today} onSaved={() => void load()} />
+          <PlanSheet patient={p} repository={plans} today={today} professional={professional} onSaved={() => void load()} />
         ) : (
           <section className="card" aria-label="Plano">
             <p className="muted">O plano não está disponível sem ligação ao servidor.</p>

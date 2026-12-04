@@ -29,6 +29,8 @@ import {
   type Totals,
 } from './model'
 import type { PlanRepository } from './repository'
+import { PlanPrint } from './PlanPrint'
+import { printPlan } from './print'
 import { shortDate } from '../patients/model'
 
 function message(error: unknown): string {
@@ -95,10 +97,13 @@ export function PlanSheet({
   repository,
   today,
   onSaved,
+  professional = null,
 }: {
   patient: { id: string; name: string; on_glp1: boolean; first_consult_date: string }
   repository: PlanRepository
   today: string
+  /** Her name, printed under the signature line (INU-52). */
+  professional?: string | null
   /** Called after a save, so the page header shows the new dates. */
   onSaved?: () => void
 }) {
@@ -226,6 +231,7 @@ export function PlanSheet({
 
   return (
     <section className="plan" aria-label="Plano">
+      {sheet && <PlanPrint plan={printPlan(sheet, patient, professional, today)} />}
       <div className="plan-head">
         <div>
           <h2>Plano de {patient.name}</h2>
@@ -242,6 +248,9 @@ export function PlanSheet({
           )}
           {sheet && (
             <>
+              <button type="button" className="button secondary" onClick={() => window.print()} disabled={busy}>
+                Imprimir / Guardar PDF
+              </button>
               <button type="button" className="button secondary" onClick={() => void save(false)} disabled={busy}>
                 Guardar rascunho
               </button>

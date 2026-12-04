@@ -396,3 +396,27 @@ a.patient-name { color: var(--rind); }
 .doc-name { font-weight: 600; }
 .doc-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .doc-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Printed plan (INU-52): only on paper or PDF. A4, at least 10 pt, readable in black and white. */
+.plan-print { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 15mm; }
+  body { background: #fff; }
+  body > #root { display: none; }
+  .plan-print { display: block; color: var(--seed); font-size: 11pt; line-height: 1.35; }
+  .plan-print h1 { margin: 2pt 0; font-size: 17pt; color: var(--rind); letter-spacing: -0.01em; }
+  .plan-print h2 { margin: 0 0 3pt; font-size: 12pt; color: var(--rind); }
+  .plan-print p { margin: 0; }
+  .print-head { padding-bottom: 6pt; margin-bottom: 8pt; border-bottom: 2pt solid var(--rind); }
+  .print-brand { font-size: 10pt; font-weight: 700; color: var(--rind); text-transform: uppercase; letter-spacing: 0.08em; }
+  .print-note { margin-bottom: 8pt; padding: 6pt 8pt; border-left: 3pt solid var(--rind); background: var(--light-green); white-space: pre-line;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-meal { margin-bottom: 7pt; break-inside: avoid; }
+  .print-meal table { width: 100%; border-collapse: collapse; }
+  .print-meal td { padding: 2pt 0; border-bottom: 0.5pt solid #bdb5a8; }
+  .print-meal td.num { width: 22%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .print-foot { margin-top: 14pt; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6pt 18pt; break-inside: avoid; }
+  .print-sign { display: flex; flex-direction: column; gap: 3pt; min-width: 60mm; }
+  .print-line { display: block; height: 18pt; border-bottom: 0.75pt solid var(--seed); }
+  .print-source { flex-basis: 100%; font-size: 10pt; color: #5e574f; }
+}
