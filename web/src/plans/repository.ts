@@ -27,7 +27,7 @@ export interface PlanRepository {
 type DbError = { code?: string; message: string }
 
 function fail(error: DbError, doing: string): never {
-  console.error(doing, error)
+  console.error(doing, error.code)
   if (error.code === '42501' || error.code === 'PGRST301')
     throw new PatientsError('A sessão terminou ou não tem acesso. Entre de novo.')
   if (error.code === '23P01') throw new PatientsError('As datas coincidem com outro plano desta paciente.')
