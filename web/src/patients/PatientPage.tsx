@@ -4,6 +4,8 @@ import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
 import { PlanSheet } from '../plans/PlanSheet'
 import type { PlanRepository } from '../plans/repository'
+import { PatientDocuments } from '../documents/PatientDocuments'
+import type { DocumentRepository } from '../documents/repository'
 import {
   TABS,
   patientHref,
@@ -21,8 +23,7 @@ function message(error: unknown): string {
 }
 
 /** Content of the tabs that have their own task (INU-10, INU-11, INU-12, INU-13). */
-const COMING: Record<Exclude<PatientTab, 'resumo' | 'plano'>, string> = {
-  documentos: 'Os documentos desta paciente vão aparecer aqui.',
+const COMING: Record<Exclude<PatientTab, 'resumo' | 'plano' | 'documentos'>, string> = {
   ficha: 'A ficha clínica vai aparecer aqui. Só a nutricionista a vê; a paciente nunca a vê na app.',
 }
 
@@ -32,6 +33,7 @@ export function PatientPage({
   tab,
   repository,
   plans = null,
+  documents = null,
   today = lisbonToday(),
 }: {
   id: string
@@ -39,6 +41,8 @@ export function PatientPage({
   repository: PatientRepository | null
   /** The plan sheet's data (INU-10). */
   plans?: PlanRepository | null
+  /** The document library (INU-12). */
+  documents?: DocumentRepository | null
   today?: string
 }) {
   const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
@@ -203,6 +207,14 @@ export function PatientPage({
         ) : (
           <section className="card" aria-label="Plano">
             <p className="muted">O plano não está disponível sem ligação ao servidor.</p>
+          </section>
+        )
+      ) : tab === 'documentos' ? (
+        documents ? (
+          <PatientDocuments patient={p} repository={documents} />
+        ) : (
+          <section className="card" aria-label="Documentos">
+            <p className="muted">Os documentos não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
       ) : (
