@@ -7,6 +7,8 @@ select plan(5);
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'v')
+     -- consents and consent_requests have column privileges on purpose (INU-58): tested in consent_methods_test.sql.
+     and c.relname not in ('consents', 'consent_requests')
      and not (has_table_privilege('authenticated', c.oid, 'select')
               and has_table_privilege('authenticated', c.oid, 'insert')
               and has_table_privilege('authenticated', c.oid, 'update')
