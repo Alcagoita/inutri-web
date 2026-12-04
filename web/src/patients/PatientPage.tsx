@@ -7,6 +7,8 @@ import type { ClinicalRepository } from '../clinical/repository'
 import { Evolution } from '../measures/Evolution'
 import type { MeasureRepository } from '../measures/repository'
 import { PlanSheet } from '../plans/PlanSheet'
+import { ConsentPanel } from '../consent/ConsentPanel'
+import type { ConsentRepository } from '../consent/repository'
 import type { PlanRepository } from '../plans/repository'
 import { PatientDocuments } from '../documents/PatientDocuments'
 import type { DocumentRepository } from '../documents/repository'
@@ -35,6 +37,7 @@ export function PatientPage({
   measures = null,
   plans = null,
   documents = null,
+  consent = null,
   today = lisbonToday(),
 }: {
   id: string
@@ -48,6 +51,8 @@ export function PatientPage({
   plans?: PlanRepository | null
   /** The document library (INU-12). */
   documents?: DocumentRepository | null
+  /** Consent: asked by email, or recorded by hand without an email (INU-59). */
+  consent?: ConsentRepository | null
   today?: string
 }) {
   const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
@@ -181,6 +186,8 @@ export function PatientPage({
           </button>
         </form>
       </header>
+
+      {consent && <ConsentPanel patient={p} repository={consent} today={today} />}
 
       {notice && (
         <p className={`foods-notice${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>

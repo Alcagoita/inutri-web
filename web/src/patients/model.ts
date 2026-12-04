@@ -46,6 +46,8 @@ export interface PatientRow extends Patient {
   feedbackCount: number
   lastFeedbackAt: string | null
   unreadFeedback: number
+  /** No consent of any method yet (INU-59): the list shows "Consentimento por registar". Never blocks anything. */
+  consentMissing: boolean
 }
 
 /** "Plano a terminar": the running plan ends in the next 7 days. */
@@ -84,6 +86,8 @@ export function buildRows(
   weights: Weight[],
   feedback: FeedbackMark[],
   today: string,
+  /** Patients with a consent; null when unknown, so no warning shows. */
+  consented: Set<string> | null = null,
 ): PatientRow[] {
   const plansBy = groupBy(plans)
   const weightsBy = groupBy(weights)
@@ -103,6 +107,7 @@ export function buildRows(
       feedbackCount: sent.length,
       lastFeedbackAt: sent.at(-1)?.submitted_at ?? null,
       unreadFeedback: sent.filter((f) => f.read_at === null).length,
+      consentMissing: consented !== null && !consented.has(p.id),
     }
   })
 }

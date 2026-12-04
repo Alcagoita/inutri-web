@@ -396,3 +396,22 @@ a.patient-name { color: var(--rind); }
 .doc-name { font-weight: 600; }
 .doc-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .doc-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Consent (INU-59): a warning that never blocks; honey, never red. */
+.pill-consent-missing { background: #fdf0d3; color: var(--seed); border: 1px solid var(--honey); }
+.pill-consent-requested { background: var(--cream); color: var(--seed); border: 1px solid var(--line); }
+.pill-consent-recorded { background: var(--light-green); color: var(--rind); }
+td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 12px; }
+.consent { gap: 10px; padding: 14px 20px; }
+.consent-missing { border-color: var(--honey); }
+.consent-line { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.consent-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.consent-form .field { flex: 1 1 200px; }
+.consent-form .form-actions { flex-basis: 100%; }
+.consent-page { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+.consent-page h1 { margin: 0; font-size: 24px; color: var(--rind); letter-spacing: -0.01em; }
+.consent-page article p { margin: 0; line-height: 1.55; }
+.consent-page .button { align-self: flex-start; }
+.consent-brand { margin: 0; font-weight: 700; color: var(--rind); text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; }
+.consent-provisional { align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: #fdf0d3; border: 1px solid var(--honey); font-size: 13px; font-weight: 600; }
+.consent-form input[type='file'] { max-width: 100%; min-width: 0; font-size: 14px; }

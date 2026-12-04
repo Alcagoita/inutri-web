@@ -15,6 +15,8 @@ export interface PatientsData {
   plans: PlanSpan[]
   weights: Weight[]
   feedback: FeedbackMark[]
+  /** Patients with a consent of any method (INU-59). */
+  consented?: string[]
 }
 
 /** Everything the patients page reads and writes. */
@@ -76,7 +78,7 @@ export function supabasePatientsRepository(db: SupabaseClient): PatientsReposito
     async load() {
       const doing = 'carregar as pacientes'
       // The access rules return only her own patients (and only with the login's second step).
-      const [patients, plans, weights, feedback] = await Promise.all([
+      const [patients, plans, weights, feedback, consents] = await Promise.all([
         all<Patient>(
           (a, b) =>
             db
@@ -108,9 +110,16 @@ export function supabasePatientsRepository(db: SupabaseClient): PatientsReposito
               .range(a, b),
           doing,
         ),
+        all<{ patient_id: string }>((a, b) => db.from('consents').select('patient_id').order('id').range(a, b), doing),
       ])
       // Supabase may send numeric columns as text.
-      return { patients, plans, weights: weights.map((w) => ({ ...w, value: Number(w.value) })), feedback }
+      return {
+        patients,
+        plans,
+        weights: weights.map((w) => ({ ...w, value: Number(w.value) })),
+        feedback,
+        consented: [...new Set(consents.map((c) => c.patient_id))],
+      }
     },
 
     async create(draft) {

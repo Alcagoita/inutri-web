@@ -58,6 +58,13 @@ const rows = buildRows(
 const row = (id: string) => rows.find((r) => r.id === id)!
 
 describe('buildRows', () => {
+  it('marks "Consentimento por registar" only when the consents are known and she has none (INU-59)', () => {
+    const [bruno] = buildRows([rows[0]], [], [], [], TODAY)
+    expect(bruno.consentMissing).toBe(false)
+    expect(buildRows([rows[0]], [], [], [], TODAY, new Set())[0].consentMissing).toBe(true)
+    expect(buildRows([rows[0]], [], [], [], TODAY, new Set([rows[0].id]))[0].consentMissing).toBe(false)
+  })
+
   it('shows the plan running today', () => {
     expect(row('ana').plan).toEqual({ start: '2026-09-01', end: '2026-12-15' })
     expect(row('eva').plan).toBeNull()

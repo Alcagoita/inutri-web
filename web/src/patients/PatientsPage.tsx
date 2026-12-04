@@ -66,7 +66,7 @@ export function PatientsPage({
     if (!repository) return
     try {
       const data = await repository.load()
-      setRows(buildRows(data.patients, data.plans, data.weights, data.feedback, today))
+      setRows(buildRows(data.patients, data.plans, data.weights, data.feedback, today, data.consented ? new Set(data.consented) : null))
     } catch (e) {
       setNotice({ text: message(e), error: true })
     }
@@ -266,6 +266,7 @@ export function PatientsPage({
                         <a className="patient-name" href={patientHref(r.id)}>
                           {r.name}
                         </a>
+                        {r.consentMissing && <span className="pill pill-consent-missing">Consentimento por registar</span>}
                       </td>
                       <td>
                         <span className={`pill ${r.on_glp1 ? 'pill-green' : 'pill-plain'}`}>{groupLabel(r.on_glp1)}</span>
