@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { groupLabel, lisbonToday, shortDate } from './model'
 import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
+import { ClinicalRecordTab } from '../clinical/ClinicalRecordTab'
+import type { ClinicalRepository } from '../clinical/repository'
 import { Evolution } from '../measures/Evolution'
 import type { MeasureRepository } from '../measures/repository'
 import { PlanSheet } from '../plans/PlanSheet'
@@ -24,16 +26,12 @@ function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
 }
 
-/** Content of the tabs that have their own task (INU-10, INU-11, INU-12, INU-13). */
-const COMING: Record<Exclude<PatientTab, 'resumo' | 'plano' | 'documentos'>, string> = {
-  ficha: 'A ficha clínica vai aparecer aqui. Só a nutricionista a vê; a paciente nunca a vê na app.',
-}
-
 /** A patient's page (INU-8): header, consult dates, the four tabs and the summary. Works for every app status. */
 export function PatientPage({
   id,
   tab,
   repository,
+  clinical = null,
   measures = null,
   plans = null,
   documents = null,
@@ -42,6 +40,8 @@ export function PatientPage({
   id: string
   tab: PatientTab
   repository: PatientRepository | null
+  /** The private clinical record (INU-11). */
+  clinical?: ClinicalRepository | null
   /** Measurements and doses (INU-13). */
   measures?: MeasureRepository | null
   /** The plan sheet's data (INU-10). */
@@ -225,9 +225,11 @@ export function PatientPage({
             <p className="muted">Os documentos não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
+      ) : clinical ? (
+        <ClinicalRecordTab patient={p} repository={clinical} today={today} onSaved={() => void load()} />
       ) : (
-        <section className="card" aria-label={TABS.find((t) => t.id === tab)!.label}>
-          <p className="muted">{COMING[tab]}</p>
+        <section className="card" aria-label="Ficha clínica">
+          <p className="muted">A ficha clínica não está disponível sem ligação ao servidor.</p>
         </section>
       )}
     </main>

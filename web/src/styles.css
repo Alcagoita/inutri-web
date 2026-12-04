@@ -252,6 +252,32 @@ a.patient-name { color: var(--rind); }
   .patients { padding-left: 16px; padding-right: 16px; }
 }
 
+/* Ficha clínica privada (INU-11) */
+.clinical { display: flex; flex-direction: column; gap: 14px; }
+.clinical > p { margin: 0; }
+.clinical-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.clinical-head h2 { margin: 0; font-size: 20px; color: var(--rind); }
+.private-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 99px; background: var(--light-salmon); color: var(--seed); }
+.clinical-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.clinical-record, .clinical-side { display: flex; flex-direction: column; gap: 16px; }
+.clinical h3 { margin: 0; font-size: 16px; color: var(--rind); }
+.clinical-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.clinical-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.clinical-texts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.clinical input:not([type='file']), .clinical textarea { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; min-width: 0; }
+.clinical textarea { resize: vertical; }
+.note-form { display: flex; flex-direction: column; gap: 10px; }
+.notes, .attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.notes li, .attachments li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid #efe9de; }
+.attachments li { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.notes strong { color: var(--rind); font-size: 14px; }
+.note-text { white-space: pre-wrap; line-height: 1.5; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.doc-name { font-weight: 600; }
+@media (max-width: 900px) {
+  .clinical-grid { grid-template-columns: 1fr; }
+}
+
 /* Evolução e registos (INU-13) */
 .evolution h2, #records-title { margin: 0; font-size: 18px; color: var(--rind); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
