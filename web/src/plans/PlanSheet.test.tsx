@@ -65,7 +65,7 @@ describe('PlanSheet', () => {
     expect(day.getByText('152 kcal')).toBeInTheDocument()
     // 5.2 g × 4 / 152 kcal = 14 %
     expect(day.getByText('14% da energia')).toBeInTheDocument()
-    expect(screen.getByText(/Instituto Nacional de Saúde Doutor Ricardo Jorge/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Plano' })).getByText(/Instituto Nacional de Saúde Doutor Ricardo Jorge/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Publicar na app' }))
     expect(saved).toHaveLength(1)
@@ -120,5 +120,23 @@ describe('PlanSheet', () => {
 
     await user.click(screen.getByRole('button', { name: 'Terminar o plano anterior e guardar' }))
     expect(saved[0]).toMatchObject({ planId: null, endOther: { planId: 'p1', end_date: '2026-12-09' } })
+  })
+
+  it('prints the plan or saves it as a PDF in the browser, draft or published', async () => {
+    const user = userEvent.setup()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={ana} repository={repo} today={TODAY} professional="Dra. Teste Exemplo" />)
+    await user.click(await screen.findByRole('button', { name: 'Imprimir / Guardar PDF' }))
+    expect(print).toHaveBeenCalled()
+    const paper = document.querySelector('.plan-print') as HTMLElement
+    expect(paper).toHaveTextContent('Plano alimentar de Ana Martins')
+    expect(paper).toHaveTextContent('Plano de 20 nov a 17 dez 2026')
+    expect(paper).toHaveTextContent('Flocos de aveia40 g')
+    expect(paper).toHaveTextContent('Beber água.')
+    expect(paper).toHaveTextContent('Dra. Teste Exemplo')
+    expect(paper).toHaveTextContent('3 de dezembro de 2026')
+    expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
+    print.mockRestore()
   })
 })
