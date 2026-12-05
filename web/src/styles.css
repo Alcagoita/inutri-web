@@ -310,7 +310,7 @@ a.patient-name { color: var(--rind); }
 .clinical-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
 .clinical-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .clinical-texts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.clinical input:not([type='file']), .clinical textarea { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; min-width: 0; }
+.clinical input:not([type='file']), .clinical textarea, .clinical select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; min-width: 0; }
 .clinical textarea { resize: vertical; }
 .note-form { display: flex; flex-direction: column; gap: 10px; }
 .notes, .attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -449,3 +449,12 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .data-request-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .data-request { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .data-request p { margin: 4px 0 0; }
+
+/* Necessidades nutricionais (INU-78) */
+.needs-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; margin: 0; }
+.needs-results div { display: flex; flex-direction: column; gap: 2px; }
+.needs-results dt { font-size: 13px; font-weight: 600; color: #5e574f; }
+.needs-results dd { margin: 0; color: var(--seed); }
+.needs-macros { width: 100%; border-collapse: collapse; font-size: 14px; }
+.needs-macros th, .needs-macros td { text-align: left; padding: 8px 6px; border-top: 1px solid #efe9de; }
+.needs-macros th { font-weight: 600; color: #5e574f; }

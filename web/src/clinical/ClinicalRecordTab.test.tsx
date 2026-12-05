@@ -49,6 +49,8 @@ describe('ClinicalRecordTab', () => {
     await user.type(screen.getByLabelText(/Data de nascimento/), '1980-05-10')
     expect(screen.getByLabelText('Data de nascimento (46 anos)')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Altura (cm)'), '178')
+    expect(screen.getByLabelText('Género')).toHaveValue('')
+    await user.selectOptions(screen.getByLabelText('Género'), 'Masculino')
     await user.type(screen.getByLabelText('Alergias e intolerâncias'), 'Nenhuma conhecida')
     await user.click(screen.getByRole('button', { name: 'Guardar ficha' }))
 
@@ -56,7 +58,7 @@ describe('ClinicalRecordTab', () => {
       'saveRecord',
       'pat-3',
       'Gil Matos',
-      expect.objectContaining({ birth_date: '1980-05-10', height_cm: 178, allergies: 'Nenhuma conhecida', goals: null }),
+      expect.objectContaining({ birth_date: '1980-05-10', sex: 'male', height_cm: 178, allergies: 'Nenhuma conhecida', goals: null }),
     ])
     expect(await screen.findByText('Ficha guardada.')).toBeInTheDocument()
     expect(onSaved).toHaveBeenCalled()

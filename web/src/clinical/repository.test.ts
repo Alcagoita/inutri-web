@@ -32,7 +32,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
 }
 
 const record: ClinicalRecord = {
-  birth_date: '1984-03-12', profession: null, phone: null, height_cm: 166, doctor: null, history: null,
+  birth_date: '1984-03-12', sex: 'female', profession: null, phone: null, height_cm: 166, doctor: null, history: null,
   usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Objetivo inventado',
 }
 

@@ -25,10 +25,10 @@ describe('the record', () => {
 
   it('fills from a saved record, height with a comma', () => {
     const f = recordToForm('Ana Martins', {
-      birth_date: '1984-03-12', profession: 'Professora', phone: null, height_cm: 166.5, doctor: null, history: null,
+      birth_date: '1984-03-12', sex: 'female', profession: 'Professora', phone: null, height_cm: 166.5, doctor: null, history: null,
       usual_medication: null, allergies: 'Nenhuma conhecida', lab_results: null, habits: null, weight_history: null, goals: null,
     })
-    expect(f).toMatchObject({ birth_date: '1984-03-12', height_cm: '166,5', allergies: 'Nenhuma conhecida', phone: '' })
+    expect(f).toMatchObject({ birth_date: '1984-03-12', sex: 'female', height_cm: '166,5', allergies: 'Nenhuma conhecida', phone: '' })
   })
 
   it('saves trimmed values; empty fields become empty in the database', () => {
@@ -36,10 +36,15 @@ describe('the record', () => {
     expect(result).toEqual({
       name: 'Ana Martins',
       record: {
-        birth_date: null, profession: null, phone: '+351 900 000 000', height_cm: 166, doctor: null, history: null,
+        birth_date: null, sex: null, profession: null, phone: '+351 900 000 000', height_cm: 166, doctor: null, history: null,
         usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Caminhar mais',
       },
     })
+  })
+
+  it('keeps the sex chosen (INU-77)', () => {
+    const result = validateRecord(form({ sex: 'male' }), TODAY)
+    expect('record' in result && result.record.sex).toBe('male')
   })
 
   it('refuses no name, a future birth date, a height in metres and letters in the phone', () => {

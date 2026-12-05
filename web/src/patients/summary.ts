@@ -184,12 +184,13 @@ export function validateConsults(form: ConsultForm): { dates: ConsultDates } | {
 // Tabs
 // ---------------------------------------------------------------------------
 
-export type PatientTab = 'resumo' | 'plano' | 'documentos' | 'ficha'
+export type PatientTab = 'resumo' | 'plano' | 'documentos' | 'necessidades' | 'ficha'
 
 export const TABS: { id: PatientTab; label: string }[] = [
   { id: 'resumo', label: 'Resumo e evolução' },
   { id: 'plano', label: 'Plano' },
   { id: 'documentos', label: 'Documentos' },
+  { id: 'necessidades', label: 'Necessidades' },
   { id: 'ficha', label: 'Ficha clínica (privada)' },
 ]
 

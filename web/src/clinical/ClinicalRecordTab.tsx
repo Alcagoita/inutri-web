@@ -3,6 +3,7 @@ import { shortDate } from '../patients/model'
 import { PatientsError } from '../patients/repository'
 import {
   ACCEPT,
+  SEX_LABEL,
   TEXT_FIELDS,
   age,
   checkFile,
@@ -317,6 +318,17 @@ export function ClinicalRecordTab({
                 <label htmlFor="cr-birth_date">Data de nascimento{years !== null && years >= 0 ? ` (${years} anos)` : ''}</label>
                 <input type="date" max={today} {...field('birth_date')} />
                 {fieldError('birth_date')}
+              </div>
+              <div className="field">
+                <label htmlFor="cr-sex">Género</label>
+                <select {...field('sex')}>
+                  <option value="">Por definir</option>
+                  {(['female', 'male'] as const).map((s) => (
+                    <option key={s} value={s}>
+                      {SEX_LABEL[s]}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="field">
                 <label htmlFor="cr-profession">Profissão</label>
