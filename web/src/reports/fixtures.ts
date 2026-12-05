@@ -48,4 +48,5 @@ export const sample = (): ReportsData => ({
   ],
   scans: [{ id: 's1', patient_id: 'p1', barcode: '5601234567890', scanned_at: '2026-12-02T18:00:00Z' }],
   states: new Map(states),
+  requests: [],
 })

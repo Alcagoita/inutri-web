@@ -3,6 +3,7 @@
 // behaviours before weight; a patient is compared only with herself.
 import { lisbonToday, shortDate } from '../patients/model'
 import { feedbackWeek } from '../patients/summary'
+import { KIND_LABEL as REQUEST_LABEL, type DataRequest } from '../privacy/requests'
 
 export type State = 'correu_bem' | 'a_construir' | 'ficou_para_a_proxima'
 
@@ -162,13 +163,14 @@ export function stateSummary(lines: AnswerLine[]): string {
 // The list
 // ---------------------------------------------------------------------------
 
-export type ReportType = 'feedback' | 'measurement' | 'product' | 'question'
+export type ReportType = 'feedback' | 'measurement' | 'product' | 'question' | 'data_request'
 
 export const TYPE_LABEL: Record<ReportType, string> = {
   feedback: 'Feedback semanal',
   measurement: 'Medição',
   product: 'Produto por ligar',
   question: 'Pergunta',
+  data_request: 'Pedido de dados',
 }
 
 export const FILTERS: { type: ReportType | 'all'; label: string }[] = [
@@ -177,6 +179,7 @@ export const FILTERS: { type: ReportType | 'all'; label: string }[] = [
   { type: 'measurement', label: 'Medições' },
   { type: 'product', label: 'Produtos por ligar' },
   { type: 'question', label: 'Perguntas' },
+  { type: 'data_request', label: 'Pedidos de dados' },
 ]
 
 export interface ReportItem {
@@ -186,7 +189,7 @@ export interface ReportItem {
   summary: string
   at: string
   isNew: boolean
-  /** feedback id, the measurement group key, or the scan id */
+  /** feedback id, the measurement group key, the scan id, or the data request id */
   ref: string
 }
 
@@ -231,6 +234,7 @@ export function reportItems(
   measurements: PatientMeasurement[],
   scans: PendingScan[],
   states: StateMap,
+  requests: DataRequest[] = [],
 ): ReportItem[] {
   const byId = new Map(patients.map((p) => [p.id, p]))
   const items: ReportItem[] = []
@@ -286,6 +290,20 @@ export function reportItems(
       at: s.scanned_at,
       isNew: true,
       ref: s.id,
+    })
+  }
+  // Requests from the app (INU-22): new until the professional marks them as handled.
+  for (const r of requests) {
+    const patient = byId.get(r.patient_id)
+    if (!patient) continue
+    items.push({
+      key: `r-${r.id}`,
+      type: 'data_request',
+      patient,
+      summary: `${REQUEST_LABEL[r.kind]} · ${r.handled_at ? 'tratado' : 'por tratar'}`,
+      at: r.created_at,
+      isNew: r.handled_at === null,
+      ref: r.id,
     })
   }
   return items.sort((a, b) => b.at.localeCompare(a.at))

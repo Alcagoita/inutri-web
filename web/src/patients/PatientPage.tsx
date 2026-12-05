@@ -9,6 +9,8 @@ import type { MeasureRepository } from '../measures/repository'
 import { PlanSheet } from '../plans/PlanSheet'
 import { ConsentPanel } from '../consent/ConsentPanel'
 import type { ConsentRepository } from '../consent/repository'
+import { DataRequestsPanel } from '../privacy/DataRequestsPanel'
+import type { DataRequestsRepository } from '../privacy/repository'
 import type { PlanRepository } from '../plans/repository'
 import { PatientDocuments } from '../documents/PatientDocuments'
 import type { DocumentRepository } from '../documents/repository'
@@ -38,6 +40,7 @@ export function PatientPage({
   plans = null,
   documents = null,
   consent = null,
+  dataRequests = null,
   professional = null,
   today = lisbonToday(),
 }: {
@@ -54,6 +57,8 @@ export function PatientPage({
   documents?: DocumentRepository | null
   /** Consent: asked by email, or recorded by hand without an email (INU-59). */
   consent?: ConsentRepository | null
+  /** Requests for a copy of her data or to delete her account, sent from the app (INU-22). */
+  dataRequests?: DataRequestsRepository | null
   /** The signed-in professional's name, for the printed plan (INU-52). */
   professional?: string | null
   today?: string
@@ -228,6 +233,7 @@ export function PatientPage({
       </header>
 
       {consent && <ConsentPanel patient={p} repository={consent} today={today} />}
+      {dataRequests && <DataRequestsPanel patientId={p.id} repository={dataRequests} today={today} />}
 
       {notice && (
         <p className={`foods-notice${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>

@@ -25,6 +25,8 @@ import {
   type ReportType,
 } from './model'
 import type { ReportsData, ReportsRepository } from './repository'
+import { DataRequestItem } from '../privacy/DataRequestsPanel'
+import { lisbonToday } from '../patients/model'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -291,8 +293,52 @@ function ProductDetail({ item, data }: { item: ReportItem; data: ReportsData }) 
   )
 }
 
+function RequestDetail({
+  item,
+  data,
+  repository,
+  onDone,
+  onError,
+}: {
+  item: ReportItem
+  data: ReportsData
+  repository: ReportsRepository
+  onDone: (text: string) => Promise<void>
+  onError: (text: string) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const request = data.requests.find((r) => r.id === item.ref)
+  if (!request) return null
+  const name = firstName(item.patient.name)
+
+  async function handle() {
+    setBusy(true)
+    try {
+      await repository.markRequestHandled(item.ref)
+      await onDone('Pedido marcado como tratado.')
+    } catch (e) {
+      onError(message(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card report-detail" aria-labelledby="report-title">
+      <div>
+        <h2 id="report-title">Pedido de dados de {item.patient.name}</h2>
+        <span className="muted small">Enviado por {name} na app · {whenLabel(item.at, new Date()).toLowerCase()}</span>
+      </div>
+      <ul className="data-request-list">
+        <DataRequestItem request={request} today={lisbonToday()} busy={busy} onHandle={() => void handle()} />
+      </ul>
+      <a href={patientHref(item.patient.id)}>Abrir a página de {name}</a>
+    </section>
+  )
+}
+
 /**
- * The reports page (INU-14): weekly feedback, measurements, open questions and unknown products from the app.
+ * The reports page (INU-14): weekly feedback, measurements, open questions, unknown products and data requests (INU-22) from the app.
  * The professional confirms or corrects measurements and writes one short reply per feedback (not a chat).
  */
 export function ReportsPage({ repository, onCount }: { repository: ReportsRepository | null; onCount?: (n: number) => void }) {
@@ -307,7 +353,7 @@ export function ReportsPage({ repository, onCount }: { repository: ReportsReposi
     try {
       const d = await repository.load()
       setData(d)
-      onCount?.(newCount(reportItems(d.patients, d.feedback, d.measurements, d.scans, d.states)))
+      onCount?.(newCount(reportItems(d.patients, d.feedback, d.measurements, d.scans, d.states, d.requests)))
     } catch (e) {
       setNotice({ text: message(e), error: true })
     }
@@ -317,7 +363,7 @@ export function ReportsPage({ repository, onCount }: { repository: ReportsReposi
     void load()
   }, [load])
 
-  const items = useMemo(() => (data ? reportItems(data.patients, data.feedback, data.measurements, data.scans, data.states) : []), [data])
+  const items = useMemo(() => (data ? reportItems(data.patients, data.feedback, data.measurements, data.scans, data.states, data.requests) : []), [data])
   const shown = filterItems(items, type, patientId)
   const selected = items.find((i) => i.key === open) ?? null
 
@@ -424,6 +470,8 @@ export function ReportsPage({ repository, onCount }: { repository: ReportsReposi
               <MeasurementDetail key={selected.key} item={selected} data={data} repository={repository} onDone={done} onError={failed} />
             ) : selected.type === 'product' ? (
               <ProductDetail key={selected.key} item={selected} data={data} />
+            ) : selected.type === 'data_request' ? (
+              <RequestDetail key={selected.key} item={selected} data={data} repository={repository} onDone={done} onError={failed} />
             ) : (
               <FeedbackDetail
                 key={selected.key}
@@ -449,7 +497,7 @@ export function NewReportsCounter({ repository, hash, onCount }: { repository: R
     let live = true
     repository
       .load()
-      .then((d) => live && onCount(newCount(reportItems(d.patients, d.feedback, d.measurements, d.scans, d.states))))
+      .then((d) => live && onCount(newCount(reportItems(d.patients, d.feedback, d.measurements, d.scans, d.states, d.requests))))
       .catch(() => undefined)
     return () => {
       live = false

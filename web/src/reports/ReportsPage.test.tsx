@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { ReportsPage } from './ReportsPage'
 import type { ReportsRepository } from './repository'
 import { sample } from './fixtures'
+import type { ReportsData } from './repository'
 
-function fakeRepository() {
-  const data = sample()
+function fakeRepository(extra: Partial<ReportsData> = {}) {
+  const data = { ...sample(), ...extra }
   const repo: ReportsRepository = {
     load: vi.fn(async () => ({ ...data })),
     markRead: vi.fn(async (id: string) => {
@@ -19,6 +20,9 @@ function fakeRepository() {
     }),
     correct: vi.fn(async (id: string, value: number) => {
       data.measurements = data.measurements.map((m) => (m.id === id ? { ...m, value, status: 'confirmed' as const } : m))
+    }),
+    markRequestHandled: vi.fn(async (id: string) => {
+      data.requests = data.requests.map((r) => (r.id === id ? { ...r, handled_at: '2026-12-05T10:00:00Z' } : r))
     }),
   }
   return repo
@@ -91,5 +95,21 @@ describe('ReportsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Código 5601234567890/ }))
     expect(screen.getByRole('heading', { name: 'Produto por ligar' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ligar a um alimento' })).toHaveAttribute('href', '#/alimentos')
+  })
+
+  it('shows a data request from the app, new until it is marked as handled', async () => {
+    const repo = fakeRepository({
+      requests: [{ id: 'r1', patient_id: 'p2', kind: 'export', created_at: '2026-12-04T11:00:00Z', handled_at: null }],
+    })
+    const onCount = vi.fn()
+    render(<ReportsPage repository={repo} onCount={onCount} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Pedidos de dados' }))
+    await userEvent.click(screen.getByRole('button', { name: /Pedido de cópia dos dados · por tratar/ }))
+    expect(screen.getByRole('heading', { name: 'Pedido de dados de Rita Teste' })).toBeInTheDocument()
+    expect(onCount).toHaveBeenLastCalledWith(5)
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como tratado' }))
+    expect(repo.markRequestHandled).toHaveBeenCalledWith('r1')
+    expect(await screen.findByText('Pedido marcado como tratado.')).toBeInTheDocument()
+    expect(onCount).toHaveBeenLastCalledWith(4)
   })
 })
