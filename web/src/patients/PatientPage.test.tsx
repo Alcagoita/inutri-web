@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { PatientPage } from './PatientPage'
 import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
+import type { ActivityLevel } from './model'
 import type { ConsultDates, PatientPageData } from './summary'
 
 // Made-up patients only.
@@ -10,6 +11,7 @@ const TODAY = '2026-12-03'
 
 function fakeRepository(data: PatientPageData | null) {
   const saved: ConsultDates[] = []
+  const levels: (ActivityLevel | null)[] = []
   const repo: PatientRepository = {
     async load() {
       return structuredClone(data)
@@ -19,8 +21,13 @@ function fakeRepository(data: PatientPageData | null) {
       saved.push(dates)
       Object.assign(data!.patient, dates)
     },
+    async saveActivityLevel(_id, level) {
+      if (data!.patient.name === 'Sem Rede') throw new PatientsError('Não foi possível guardar o nível de atividade física. Tente outra vez.')
+      levels.push(level)
+      data!.patient.activity_level = level
+    },
   }
-  return { repo, saved }
+  return { repo, saved, levels }
 }
 
 const noApp = (): PatientPageData => ({
@@ -34,6 +41,7 @@ const noApp = (): PatientPageData => ({
     activated_at: null,
     first_consult_date: '2026-11-20',
     next_consult_date: null,
+    activity_level: null,
   },
   plans: [],
   measures: [{ measured_on: '2026-11-20', kind: 'weight', value: 70 }],
@@ -52,6 +60,7 @@ const active = (): PatientPageData => ({
     activated_at: '2026-09-01T10:00:00Z',
     first_consult_date: '2026-09-01',
     next_consult_date: '2026-12-07',
+    activity_level: null,
   },
   plans: [{ start_date: '2026-09-01', end_date: '2026-12-15' }],
   measures: [
@@ -121,6 +130,37 @@ describe('patient page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar datas' }))
     expect(screen.getByText('A próxima consulta não pode ser antes da primeira.')).toBeInTheDocument()
     expect(saved).toEqual([])
+  })
+
+  it('the activity level starts "Por definir" and saves at once, for a patient without the app (INU-68)', async () => {
+    const { repo, levels } = fakeRepository(noApp())
+    render(<PatientPage id="p3" tab="resumo" repository={repo} today={TODAY} />)
+    const select = await screen.findByLabelText('Nível de atividade física')
+    expect(select).toHaveValue('')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Por definir',
+      'Sedentária',
+      'Atividade moderada',
+      'Atividade intensa',
+    ])
+    await userEvent.selectOptions(select, 'Atividade moderada')
+    expect(await screen.findByRole('status')).toHaveTextContent('Nível de atividade física guardado.')
+    expect(levels).toEqual(['moderate'])
+    await userEvent.selectOptions(select, 'Por definir')
+    expect(levels).toEqual(['moderate', null])
+    expect(select).toHaveValue('')
+  })
+
+  it('shows the saved level, and puts it back when saving fails', async () => {
+    const data = active()
+    data.patient.activity_level = 'intense'
+    data.patient.name = 'Sem Rede'
+    render(<PatientPage id="p1" tab="resumo" repository={fakeRepository(data).repo} today={TODAY} />)
+    const select = await screen.findByLabelText('Nível de atividade física')
+    expect(select).toHaveValue('intense')
+    await userEvent.selectOptions(select, 'Sedentária')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível guardar o nível de atividade física.')
+    expect(select).toHaveValue('intense')
   })
 
   it('says when the patient is not hers', async () => {
