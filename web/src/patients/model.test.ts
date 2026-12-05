@@ -1,5 +1,7 @@
 import {
+  activityLabel,
   buildRows,
+  readActivityLevel,
   countBy,
   daysBetween,
   endingLabel,
@@ -27,6 +29,7 @@ const patient = (id: string, name: string, over: Partial<Patient> = {}): Patient
   invited_at: '2026-10-01T10:00:00Z',
   activated_at: '2026-10-02T10:00:00Z',
   next_consult_date: null,
+  activity_level: null,
   ...over,
 })
 
@@ -226,3 +229,37 @@ describe('filters by app status', () => {
   })
 })
 
+
+describe('activity level (INU-68)', () => {
+  it('names each level, and "Por definir" while empty', () => {
+    expect(activityLabel('sedentary')).toBe('Sedentária')
+    expect(activityLabel('moderate')).toBe('Atividade moderada')
+    expect(activityLabel('intense')).toBe('Atividade intensa')
+    expect(activityLabel(null)).toBe('Por definir')
+  })
+
+  it('reads the select: empty is "Por definir", anything else unknown is refused', () => {
+    expect(readActivityLevel('')).toBeNull()
+    expect(readActivityLevel('moderate')).toBe('moderate')
+    expect(readActivityLevel('very_intense')).toBeUndefined()
+  })
+
+  it('filters and counts by level, whatever the app status', () => {
+    const mixed = buildRows(
+      [
+        patient('gil', 'Gil Matos', { status: 'no_app', email: null, activity_level: 'sedentary' }),
+        patient('eva', 'Eva Lopes', { status: 'invited', activity_level: 'intense' }),
+        patient('ana', 'Ana Martins', { activity_level: 'sedentary' }),
+        patient('rui', 'Rita Sousa'),
+      ],
+      [],
+      [],
+      [],
+      TODAY,
+    )
+    expect(filterPatients(mixed, '', 'activity-sedentary').map((r) => r.id)).toEqual(['ana', 'gil'])
+    expect(filterPatients(mixed, '', 'activity-intense').map((r) => r.id)).toEqual(['eva'])
+    expect(countBy(mixed, 'activity-moderate')).toBe(0)
+    expect(filterPatients(mixed, '', 'activity-none').map((r) => r.id)).toEqual(['rui'])
+  })
+})

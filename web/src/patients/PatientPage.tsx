@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { groupLabel, lisbonToday, shortDate } from './model'
+import { ACTIVITY_LEVELS, ACTIVITY_LEVEL_LABEL, groupLabel, lisbonToday, readActivityLevel, shortDate } from './model'
 import { PatientsError } from './repository'
 import type { PatientRepository } from './patientRepository'
 import { ClinicalRecordTab } from '../clinical/ClinicalRecordTab'
@@ -64,6 +64,8 @@ export function PatientPage({
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const [savingLevel, setSavingLevel] = useState(false)
+
   const load = useCallback(async () => {
     if (!repository) return
     try {
@@ -101,6 +103,25 @@ export function PatientPage({
       setNotice({ text: message(e), error: true })
     } finally {
       setBusy(false)
+    }
+  }
+
+  /** Saved as soon as it changes, whatever her app status (INU-68). */
+  async function onActivityLevel(value: string) {
+    const level = readActivityLevel(value)
+    if (level === undefined || !data) return
+    const before = data.patient.activity_level
+    setData({ ...data, patient: { ...data.patient, activity_level: level } })
+    setSavingLevel(true)
+    setNotice(null)
+    try {
+      await repository!.saveActivityLevel(id, level)
+      setNotice({ text: 'Nível de atividade física guardado.' })
+    } catch (e) {
+      setData((d) => (d ? { ...d, patient: { ...d.patient, activity_level: before } } : d))
+      setNotice({ text: message(e), error: true })
+    } finally {
+      setSavingLevel(false)
     }
   }
 
@@ -188,6 +209,22 @@ export function PatientPage({
             Guardar datas
           </button>
         </form>
+        <div className="field activity-level">
+          <label htmlFor="activity-level">Nível de atividade física</label>
+          <select
+            id="activity-level"
+            value={p.activity_level ?? ''}
+            disabled={savingLevel}
+            onChange={(e) => void onActivityLevel(e.target.value)}
+          >
+            <option value="">Por definir</option>
+            {ACTIVITY_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {ACTIVITY_LEVEL_LABEL[level]}
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
 
       {consent && <ConsentPanel patient={p} repository={consent} today={today} />}

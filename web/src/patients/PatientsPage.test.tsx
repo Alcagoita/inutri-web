@@ -19,6 +19,7 @@ function fakeRepository(start: Partial<PatientsData> = {}) {
         invited_at: '2026-10-01T10:00:00Z',
         activated_at: '2026-10-02T10:00:00Z',
         next_consult_date: '2026-12-07',
+        activity_level: null,
       },
       {
         id: 'p2',
@@ -29,6 +30,7 @@ function fakeRepository(start: Partial<PatientsData> = {}) {
         invited_at: '2026-11-30T10:00:00Z',
         activated_at: null,
         next_consult_date: null,
+        activity_level: null,
       },
     ],
     plans: [{ patient_id: 'p1', start_date: '2026-09-01', end_date: '2026-12-05' }],
@@ -52,7 +54,7 @@ function fakeRepository(start: Partial<PatientsData> = {}) {
       const id = `p${data.patients.length + 1}`
       const { first_consult_date: _first, ...rest } = draft
       created.push(draft)
-      data.patients.push({ id, ...rest, status: 'no_app', invited_at: null, activated_at: null, next_consult_date: null })
+      data.patients.push({ id, ...rest, status: 'no_app', invited_at: null, activated_at: null, next_consult_date: null, activity_level: null })
       return id
     },
     async update(id, draft) {
@@ -109,6 +111,20 @@ describe('patients list', () => {
     expect(screen.getByRole('button', { name: 'Todos (2)' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('filters by activity level, and a second click shows everyone again (INU-68)', async () => {
+    const { repo } = fakeRepository()
+    render(<PatientsPage repository={repo} today={TODAY} />)
+    await table()
+    const group = within(screen.getByRole('group', { name: 'Filtrar por nível de atividade física' }))
+    await userEvent.click(group.getByRole('button', { name: /^Atividade por definir/ }))
+    expect(screen.getByRole('link', { name: 'Ana Martins' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Eva Lopes' })).toBeInTheDocument()
+    await userEvent.click(group.getByRole('button', { name: /^Atividade intensa/ }))
+    expect(screen.getByText('Nenhuma paciente com este filtro.')).toBeInTheDocument()
+    await userEvent.click(group.getByRole('button', { name: /^Atividade intensa/ }))
+    expect(screen.getByRole('link', { name: 'Eva Lopes' })).toBeInTheDocument()
+  })
+
   it('opens her page from her name, and shows a patient without the app', async () => {
     const noApp: Patient = {
       id: 'p3',
@@ -119,6 +135,7 @@ describe('patients list', () => {
       invited_at: null,
       activated_at: null,
       next_consult_date: null,
+      activity_level: null,
     }
     const { repo, data } = fakeRepository()
     data.patients.push(noApp)
@@ -199,6 +216,7 @@ describe('invite to the app', () => {
     invited_at: null,
     activated_at: null,
     next_consult_date: null,
+    activity_level: null,
   }
 
   it('asks the email of a patient who has none, then sends the invite; she becomes invited', async () => {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from './repository'
+import type { ActivityLevel } from './model'
 import type { ConsultDates, Dose, Measure, PatientDetail, PatientPageData, SentFeedback } from './summary'
 
 /** What a patient's page (INU-8) reads and writes. */
@@ -7,6 +8,8 @@ export interface PatientRepository {
   /** Her page's data; null when she is not one of the professional's patients. */
   load(id: string): Promise<PatientPageData | null>
   saveConsults(id: string, dates: ConsultDates): Promise<void>
+  /** Her physical activity level, or null for "Por definir" (INU-68). */
+  saveActivityLevel(id: string, level: ActivityLevel | null): Promise<void>
 }
 
 type DbError = { code?: string; message: string }
@@ -31,7 +34,7 @@ export function supabasePatientRepository(db: SupabaseClient): PatientRepository
       const [patient, plans, measures, doses, feedback] = await Promise.all([
         db
           .from('patients')
-          .select('id, name, email, on_glp1, status, invited_at, activated_at, first_consult_date, next_consult_date')
+          .select('id, name, email, on_glp1, status, invited_at, activated_at, first_consult_date, next_consult_date, activity_level')
           .eq('id', id)
           .maybeSingle(),
         db.from('plans').select('start_date, end_date').eq('patient_id', id),
@@ -66,6 +69,11 @@ export function supabasePatientRepository(db: SupabaseClient): PatientRepository
     async saveConsults(id, dates) {
       const { error } = await db.from('patients').update(dates).eq('id', id)
       if (error) fail(error, 'guardar as datas das consultas')
+    },
+
+    async saveActivityLevel(id, level) {
+      const { error } = await db.from('patients').update({ activity_level: level }).eq('id', id)
+      if (error) fail(error, 'guardar o nível de atividade física')
     },
   }
 }

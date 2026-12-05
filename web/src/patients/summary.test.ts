@@ -23,6 +23,7 @@ const ana: PatientDetail = {
   activated_at: '2026-09-01T10:00:00Z',
   first_consult_date: '2026-09-01',
   next_consult_date: '2026-12-07',
+  activity_level: null,
 }
 
 const gil: PatientDetail = {
@@ -35,6 +36,7 @@ const gil: PatientDetail = {
   activated_at: null,
   first_consult_date: '2026-11-20',
   next_consult_date: null,
+  activity_level: null,
 }
 
 const anaData: PatientPageData = {

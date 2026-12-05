@@ -49,6 +49,21 @@ describe('supabasePatientRepository', () => {
     expect(calls.find((c) => c.op === 'update')?.args[0]).toEqual({ first_consult_date: '2026-11-18', next_consult_date: null })
   })
 
+  it('saves the activity level, or clears it (INU-68)', async () => {
+    const { db, calls } = fakeDb({})
+    await supabasePatientRepository(db).saveActivityLevel('p1', 'moderate')
+    await supabasePatientRepository(db).saveActivityLevel('p1', null)
+    expect(calls.filter((c) => c.op === 'update').map((c) => c.args[0])).toEqual([{ activity_level: 'moderate' }, { activity_level: null }])
+    expect(calls).toContainEqual({ table: 'patients', op: 'eq', args: ['id', 'p1'] })
+  })
+
+  it('reads the activity level with her page', async () => {
+    const { db, calls } = fakeDb({ patients: { data: { id: 'p1', name: 'Ana Martins', status: 'no_app', activity_level: 'intense' } } })
+    const data = await supabasePatientRepository(db).load('p1')
+    expect(data?.patient.activity_level).toBe('intense')
+    expect(String(calls.find((c) => c.table === 'patients' && c.op === 'select')?.args[0])).toContain('activity_level')
+  })
+
   it('a refused session is a clear message', async () => {
     const { db } = fakeDb({ patients: { error: { code: '42501', message: 'denied' } } })
     await expect(supabasePatientRepository(db).saveConsults('p1', { first_consult_date: '2026-11-18', next_consult_date: null })).rejects.toThrow(
