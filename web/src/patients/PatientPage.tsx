@@ -14,6 +14,8 @@ import type { DataRequestsRepository } from '../privacy/repository'
 import type { PlanRepository } from '../plans/repository'
 import { PatientDocuments } from '../documents/PatientDocuments'
 import type { DocumentRepository } from '../documents/repository'
+import { NeedsTab } from '../needs/NeedsTab'
+import type { NeedsRepository } from '../needs/repository'
 import {
   TABS,
   patientHref,
@@ -39,6 +41,7 @@ export function PatientPage({
   measures = null,
   plans = null,
   documents = null,
+  needs = null,
   consent = null,
   dataRequests = null,
   professional = null,
@@ -55,6 +58,8 @@ export function PatientPage({
   plans?: PlanRepository | null
   /** The document library (INU-12). */
   documents?: DocumentRepository | null
+  /** The nutrition-needs calculations (INU-78). */
+  needs?: NeedsRepository | null
   /** Consent: asked by email, or recorded by hand without an email (INU-59). */
   consent?: ConsentRepository | null
   /** Requests for a copy of her data or to delete her account, sent from the app (INU-22). */
@@ -276,6 +281,14 @@ export function PatientPage({
         ) : (
           <section className="card" aria-label="Documentos">
             <p className="muted">Os documentos não estão disponíveis sem ligação ao servidor.</p>
+          </section>
+        )
+      ) : tab === 'necessidades' ? (
+        needs ? (
+          <NeedsTab patient={p} repository={needs} today={today} />
+        ) : (
+          <section className="card" aria-label="Necessidades">
+            <p className="muted">As necessidades não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
       ) : clinical ? (

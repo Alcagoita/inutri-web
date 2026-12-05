@@ -43,7 +43,7 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
       const [record, notes, attachments] = await Promise.all([
         db
           .from('clinical_records')
-          .select('birth_date, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals')
+          .select('birth_date, sex, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals')
           .eq('patient_id', patientId)
           .maybeSingle(),
         db.from('clinical_notes').select('id, consult_date, text, created_at').eq('patient_id', patientId),
