@@ -20,8 +20,11 @@ import { supabaseDocumentRepository } from './documents/repository'
 import { ConsentPage } from './consent/ConsentPage'
 import { readConsentRoute } from './consent/model'
 import { supabaseConsentLinkRepository, supabaseConsentRepository } from './consent/repository'
+import { PrivacyFooter, PrivacyPage } from './privacy/PrivacyPage'
+import { PRIVACY_HREF } from './privacy/policy'
+import { supabaseDataRequestsRepository } from './privacy/repository'
 
-/** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59). */
+/** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59) and the privacy policy (INU-22). */
 export function Routes() {
   const [hash, setHash] = useState(() => window.location.hash)
 
@@ -32,10 +35,13 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, reports, consent, consentLink } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, reports, consent, consentLink, dataRequests } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
-      return { api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null, clinical: null, reports: null, consent: null, consentLink: null }
+      return {
+        api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
+        clinical: null, reports: null, consent: null, consentLink: null, dataRequests: null,
+      }
     const client = supabase(config)
     return {
       api: supabaseAuth(client),
@@ -49,6 +55,7 @@ export function Routes() {
       documents: supabaseDocumentRepository(client),
       consent: supabaseConsentRepository(client),
       consentLink: supabaseConsentLinkRepository(client),
+      dataRequests: supabaseDataRequestsRepository(client),
     }
   }, [])
 
@@ -61,9 +68,18 @@ export function Routes() {
 
   // The consent page is the one page without login: a patient opens it from the email's link (INU-59).
   const consentToken = readConsentRoute(hash)
-  if (consentToken !== null) return <ConsentPage token={consentToken} repository={consentLink} />
+  if (consentToken !== null)
+    return (
+      <>
+        <ConsentPage token={consentToken} repository={consentLink} />
+        <PrivacyFooter />
+      </>
+    )
+  // The privacy policy is open without login too: patients reach it from the consent page (INU-22).
+  if (hash === PRIVACY_HREF) return <PrivacyPage />
 
   return (
+    <>
     <App api={api}>
       {(session) => (
         <Shell current={section} name={session.name} signOut={session.signOut} badges={{ reports: newReports }}>
@@ -75,12 +91,14 @@ export function Routes() {
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consent={consent} professional={session.name} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consent={consent} dataRequests={dataRequests} professional={session.name} />
           ) : (
             <PatientsPage repository={patients} />
           )}
         </Shell>
       )}
     </App>
+    <PrivacyFooter />
+    </>
   )
 }

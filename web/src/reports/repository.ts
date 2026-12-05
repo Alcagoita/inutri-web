@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
+import { COLUMNS as REQUEST_COLUMNS } from '../privacy/repository'
+import type { DataRequest } from '../privacy/requests'
 import {
   stateKey,
   stateQuestions,
@@ -17,6 +19,8 @@ export interface ReportsData {
   measurements: PatientMeasurement[]
   scans: PendingScan[]
   states: StateMap
+  /** Requests for a copy of the data or to delete the account, sent from the app (INU-22). */
+  requests: DataRequest[]
 }
 
 /** What the reports page (INU-14) reads and writes. The access rules allow only the professional's own patients. */
@@ -27,6 +31,7 @@ export interface ReportsRepository {
   reply(feedbackId: string, text: string): Promise<void>
   confirm(measurementId: string): Promise<void>
   correct(measurementId: string, value: number): Promise<void>
+  markRequestHandled(requestId: string): Promise<void>
 }
 
 type DbError = { code?: string; message?: string }
@@ -66,7 +71,7 @@ export function supabaseReportsRepository(db: SupabaseClient, now: () => Date = 
     async load() {
       const doing = 'carregar os reports'
       const since = new Date(now().getTime() - DAYS * 86_400_000).toISOString()
-      const [patients, feedback, measurements, pending] = await Promise.all([
+      const [patients, feedback, measurements, pending, requests] = await Promise.all([
         db.from('patients').select('id, name, first_consult_date').order('name'),
         db
           .from('feedback')
@@ -77,6 +82,8 @@ export function supabaseReportsRepository(db: SupabaseClient, now: () => Date = 
         db.from('measurements').select('id, patient_id, measured_on, kind, value, unit, recorded_by, status, created_at'),
         // Products the app does not know yet (scanned, not linked to a food).
         db.from('products').select('barcode').eq('status', 'pending'),
+        // Data requests: every open one, and handled ones from the last weeks.
+        db.from('data_requests').select(REQUEST_COLUMNS).or(`handled_at.is.null,created_at.gte."${since}"`),
       ])
       const barcodes = (check(pending, doing) as { barcode: string }[]).map((p) => p.barcode)
       // Scans have no foreign key to products, so they are read by barcode.
@@ -95,6 +102,7 @@ export function supabaseReportsRepository(db: SupabaseClient, now: () => Date = 
         measurements: all.filter((m) => m.recorded_by === 'professional' || m.status === 'pending' || m.created_at >= since),
         scans,
         states: await states(f),
+        requests: check(requests, doing) as DataRequest[],
       }
     },
 
@@ -115,6 +123,13 @@ export function supabaseReportsRepository(db: SupabaseClient, now: () => Date = 
       check(
         await db.from('measurements').update({ value, status: 'confirmed', confirmed_at: now().toISOString() }).eq('id', id),
         'corrigir a medição',
+      )
+    },
+
+    async markRequestHandled(id) {
+      check(
+        await db.from('data_requests').update({ handled_at: now().toISOString() }).eq('id', id).is('handled_at', null),
+        'marcar o pedido como tratado',
       )
     },
   }

@@ -9,7 +9,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }>, st
   const calls: Call[] = []
   const builder = (table: string) => {
     const chain: Record<string, unknown> = {}
-    for (const op of ['select', 'update', 'eq', 'is', 'in', 'not', 'gte', 'order']) {
+    for (const op of ['select', 'update', 'eq', 'is', 'in', 'not', 'gte', 'order', 'or']) {
       chain[op] = (...args: unknown[]) => {
         calls.push({ table, op, args })
         return chain
@@ -44,9 +44,15 @@ describe('supabaseReportsRepository', () => {
       },
       products: { data: [{ barcode: '5601234567890' }] },
       product_scans: { data: [{ id: 's1', patient_id: 'p1', barcode: '5601234567890', scanned_at: '2026-12-02T18:00:00Z' }] },
+      data_requests: { data: [{ id: 'r1', patient_id: 'p1', kind: 'export', created_at: '2026-12-03T10:00:00Z', handled_at: null }] },
     })
     const repo = supabaseReportsRepository(db, now)
     const data = await repo.load()
+    // Data requests (INU-22): every open one, and handled ones from the same 60 days.
+    expect(calls.find((c) => c.table === 'data_requests' && c.op === 'or')?.args).toEqual([
+      'handled_at.is.null,created_at.gte."2026-10-05T15:00:00.000Z"',
+    ])
+    expect(data.requests).toHaveLength(1)
     expect(calls.find((c) => c.table === 'feedback' && c.op === 'gte')?.args).toEqual(['submitted_at', '2026-10-05T15:00:00.000Z'])
     expect(calls.find((c) => c.table === 'products' && c.op === 'eq')?.args).toEqual(['status', 'pending'])
     expect(calls.find((c) => c.table === 'product_scans' && c.op === 'in')?.args).toEqual(['barcode', ['5601234567890']])
@@ -90,6 +96,13 @@ describe('supabaseReportsRepository', () => {
       { status: 'confirmed', confirmed_at: '2026-12-04T15:00:00.000Z' },
       { value: 79.1, status: 'confirmed', confirmed_at: '2026-12-04T15:00:00.000Z' },
     ])
+  })
+
+  it('marks a data request handled only once', async () => {
+    const { db, calls } = fakeDb({})
+    await supabaseReportsRepository(db, now).markRequestHandled('r1')
+    expect(calls.find((c) => c.op === 'update')).toEqual({ table: 'data_requests', op: 'update', args: [{ handled_at: '2026-12-04T15:00:00.000Z' }] })
+    expect(calls.find((c) => c.op === 'is')?.args).toEqual(['handled_at', null])
   })
 
   it('says the session ended when access is refused', async () => {
