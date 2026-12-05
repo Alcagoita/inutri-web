@@ -236,6 +236,7 @@ a.patient-name { color: var(--rind); }
 .patient-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 14px; }
 .consults { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .consults .field input { padding: 9px 12px; }
+.activity-level select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--seed); background: #fff; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--card-line); }
 .tabs a { padding: 10px 14px; text-decoration: none; color: var(--seed); border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tabs a[aria-current='page'] { color: var(--rind); font-weight: 600; border-bottom-color: var(--rind); }

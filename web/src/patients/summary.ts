@@ -1,7 +1,7 @@
 // A patient's page (INU-8): pure rules for the header and the summary, so they can be tested without a server.
 // It works the same for every app status, "Sem app" included (INU-48): nothing here needs her to use the app.
 // Trends compare a patient only with herself, never with others (CLAUDE.md, brand and tone).
-import { APP_STATUS_LABEL, daysBetween, planLabel, relativeDay, shortDate, type AppStatus } from './model'
+import { APP_STATUS_LABEL, daysBetween, planLabel, relativeDay, shortDate, type ActivityLevel, type AppStatus } from './model'
 
 export interface PatientDetail {
   id: string
@@ -16,6 +16,8 @@ export interface PatientDetail {
   first_consult_date: string
   /** YYYY-MM-DD, or null when not booked. */
   next_consult_date: string | null
+  /** Set only by the professional, for every app status; null while "Por definir" (INU-68). */
+  activity_level: ActivityLevel | null
 }
 
 /** A confirmed measurement shown in the summary. Weight in kg, waist in cm. */

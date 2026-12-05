@@ -27,6 +27,7 @@ import { patientHref } from './summary'
 
 const FILTERS: PatientFilter[] = ['all', 'glp1', 'no-glp1', 'unread', 'ending']
 const STATUS_FILTERS: PatientFilter[] = ['app-no_app', 'app-invited', 'app-active', 'app-deactivated']
+const ACTIVITY_FILTERS: PatientFilter[] = ['activity-sedentary', 'activity-moderate', 'activity-intense', 'activity-none']
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -224,6 +225,20 @@ export function PatientsPage({
             </div>
             <div className="chips" role="group" aria-label="Filtrar por estado na app">
               {STATUS_FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className="chip"
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(filter === f ? 'all' : f)}
+                >
+                  {FILTER_LABEL[f]}
+                  {rows && countBy(rows, f) > 0 ? ` (${countBy(rows, f)})` : ''}
+                </button>
+              ))}
+            </div>
+            <div className="chips" role="group" aria-label="Filtrar por nível de atividade física">
+              {ACTIVITY_FILTERS.map((f) => (
                 <button
                   key={f}
                   type="button"

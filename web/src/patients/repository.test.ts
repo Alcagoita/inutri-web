@@ -38,6 +38,7 @@ const eva: Patient = {
   invited_at: null,
   activated_at: null,
   next_consult_date: null,
+  activity_level: null,
 }
 
 describe('supabasePatientsRepository', () => {

@@ -3,6 +3,28 @@
 /** `no_app`: a patient followed without the app, who may have no email (INU-48, INU-50). */
 export type AppStatus = 'no_app' | 'invited' | 'active' | 'deactivated'
 
+/** The physical activity level (INU-65, INU-66): set only by the professional, optional, for every app status. */
+export type ActivityLevel = 'sedentary' | 'moderate' | 'intense'
+
+export const ACTIVITY_LEVELS: ActivityLevel[] = ['sedentary', 'moderate', 'intense']
+
+export const ACTIVITY_LEVEL_LABEL: Record<ActivityLevel, string> = {
+  sedentary: 'Sedentária',
+  moderate: 'Atividade moderada',
+  intense: 'Atividade intensa',
+}
+
+/** Her level in words, or "Por definir" while it is empty. */
+export function activityLabel(level: ActivityLevel | null): string {
+  return level ? ACTIVITY_LEVEL_LABEL[level] : 'Por definir'
+}
+
+/** A value from the form's select: '' means "Por definir" (null); anything else not a level is refused. */
+export function readActivityLevel(value: string): ActivityLevel | null | undefined {
+  if (value === '') return null
+  return (ACTIVITY_LEVELS as string[]).includes(value) ? (value as ActivityLevel) : undefined
+}
+
 export interface Patient {
   id: string
   name: string
@@ -14,6 +36,8 @@ export interface Patient {
   activated_at: string | null
   /** YYYY-MM-DD, or null when not booked. */
   next_consult_date: string | null
+  /** Null while "Por definir" (INU-68). */
+  activity_level: ActivityLevel | null
 }
 
 export interface PlanSpan {
@@ -112,7 +136,14 @@ export function buildRows(
   })
 }
 
-export type PatientFilter = 'all' | 'glp1' | 'no-glp1' | 'unread' | 'ending' | `app-${AppStatus}`
+export type PatientFilter =
+  | 'all'
+  | 'glp1'
+  | 'no-glp1'
+  | 'unread'
+  | 'ending'
+  | `app-${AppStatus}`
+  | `activity-${ActivityLevel | 'none'}`
 
 export const FILTER_LABEL: Record<PatientFilter, string> = {
   all: 'Todos',
@@ -124,6 +155,10 @@ export const FILTER_LABEL: Record<PatientFilter, string> = {
   'app-invited': 'Convidada',
   'app-active': 'Ativa',
   'app-deactivated': 'Desativada',
+  'activity-sedentary': 'Sedentária',
+  'activity-moderate': 'Atividade moderada',
+  'activity-intense': 'Atividade intensa',
+  'activity-none': 'Atividade por definir',
 }
 
 const MATCHES: Record<PatientFilter, (r: PatientRow) => boolean> = {
@@ -136,6 +171,10 @@ const MATCHES: Record<PatientFilter, (r: PatientRow) => boolean> = {
   'app-invited': (r) => r.status === 'invited',
   'app-active': (r) => r.status === 'active',
   'app-deactivated': (r) => r.status === 'deactivated',
+  'activity-sedentary': (r) => r.activity_level === 'sedentary',
+  'activity-moderate': (r) => r.activity_level === 'moderate',
+  'activity-intense': (r) => r.activity_level === 'intense',
+  'activity-none': (r) => r.activity_level === null,
 }
 
 export function normalize(text: string): string {

@@ -83,7 +83,7 @@ export function supabasePatientsRepository(db: SupabaseClient): PatientsReposito
           (a, b) =>
             db
               .from('patients')
-              .select('id, name, email, on_glp1, status, invited_at, activated_at, next_consult_date')
+              .select('id, name, email, on_glp1, status, invited_at, activated_at, next_consult_date, activity_level')
               .order('id')
               .range(a, b),
           doing,
