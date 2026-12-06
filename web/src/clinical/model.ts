@@ -3,8 +3,15 @@
 // never reaches the app. Works for every app status, "Sem app" included (INU-48).
 import { shortDate } from '../patients/model'
 
+/** Used only by the nutrition-needs formulas and the waist risk (INU-76). */
+export type Sex = 'female' | 'male'
+
+export const SEX_LABEL: Record<Sex, string> = { female: 'Feminino', male: 'Masculino' }
+
 export interface ClinicalRecord {
   birth_date: string | null
+  /** Optional (INU-77). */
+  sex: Sex | null
   profession: string | null
   phone: string | null
   height_cm: number | null
@@ -48,7 +55,7 @@ export const TEXT_FIELDS = [
 
 type TextKey = (typeof TEXT_FIELDS)[number]['key']
 
-export type RecordForm = { name: string; birth_date: string; profession: string; phone: string; height_cm: string; doctor: string } & Record<
+export type RecordForm = { name: string; birth_date: string; sex: '' | Sex; profession: string; phone: string; height_cm: string; doctor: string } & Record<
   TextKey,
   string
 >
@@ -62,6 +69,7 @@ export function recordToForm(name: string, record: ClinicalRecord | null): Recor
   return {
     name,
     birth_date: r?.birth_date ?? '',
+    sex: r?.sex ?? '',
     profession: r?.profession ?? '',
     phone: r?.phone ?? '',
     height_cm: r?.height_cm != null ? typed(r.height_cm) : '',
@@ -100,6 +108,7 @@ export function validateRecord(form: RecordForm, today: string): { name: string;
   if (Object.keys(errors).length) return { errors }
   const record: ClinicalRecord = {
     birth_date: form.birth_date || null,
+    sex: form.sex || null,
     profession: blank(form.profession),
     phone: blank(form.phone),
     height_cm: height,

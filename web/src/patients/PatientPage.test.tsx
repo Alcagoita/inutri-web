@@ -97,13 +97,14 @@ describe('patient page', () => {
     expect(screen.getByLabelText('Primeira consulta')).toHaveValue('2026-11-20')
   })
 
-  it('the four tabs link to each other, the current one marked', async () => {
+  it('the five tabs link to each other, the current one marked', async () => {
     render(<PatientPage id="p3" tab="ficha" repository={fakeRepository(noApp()).repo} today={TODAY} />)
     const tabs = within(await screen.findByRole('navigation', { name: 'Separadores da paciente' }))
     expect(tabs.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Resumo e evolução', '#/pacientes/p3'],
       ['Plano', '#/pacientes/p3/plano'],
       ['Documentos', '#/pacientes/p3/documentos'],
+      ['Necessidades', '#/pacientes/p3/necessidades'],
       ['Ficha clínica (privada)', '#/pacientes/p3/ficha'],
     ])
     expect(tabs.getByRole('link', { name: 'Ficha clínica (privada)' })).toHaveAttribute('aria-current', 'page')
