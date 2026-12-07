@@ -8,8 +8,8 @@ import type { NeedsRepository } from '../needs/repository'
 
 // Made-up patients, foods and plans only.
 const TODAY = '2026-12-03'
-const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10 }
-const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0 }
+const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10, sugars_g: 1, saturated_fat_g: 1.2, calcium_mg: 50 }
+const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0, sugars_g: 4, saturated_fat_g: null, calcium_mg: 120 }
 
 const gil = { id: 'pat3', name: 'Gil Matos', on_glp1: false, first_consult_date: '2026-11-30' }
 const ana = { id: 'pat1', name: 'Ana Martins', on_glp1: true, first_consult_date: '2026-11-01' }
@@ -75,13 +75,15 @@ describe('PlanSheet', () => {
     await user.clear(grams)
     await user.type(grams, '40')
 
-    const total = within(screen.getByRole('table')).getByText('Total do dia').closest('tr')!
+    const total = screen.getByText('Total do dia', { selector: 'td' }).closest('tr')!
     expect(within(total).getByText('152')).toBeInTheDocument()
     expect(within(total).getByText('5,2')).toBeInTheDocument()
-    const day = within(screen.getByLabelText('Total do dia'))
-    expect(day.getByText('152 kcal')).toBeInTheDocument()
+    // The sums at the top of the sheet; without the calculations repository there are no targets.
+    const day = within(screen.getByRole('group', { name: 'Metas e total do dia' }))
+    expect(day.getByRole('cell', { name: '152 kcal' })).toBeInTheDocument()
     // 5.2 g × 4 / 152 kcal = 14 %
-    expect(day.getByText('14% da energia')).toBeInTheDocument()
+    expect(day.getByRole('cell', { name: '5,2 g · 14 %' })).toBeInTheDocument()
+    expect(day.queryByRole('columnheader', { name: 'Meta' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Plano' })).getByText(/Instituto Nacional de Saúde Doutor Ricardo Jorge/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Publicar na app' }))
@@ -157,49 +159,56 @@ describe('PlanSheet', () => {
     print.mockRestore()
   })
 
-  it('shows the last calculation of the needs above the sheet, and the sums against its targets as she edits', async () => {
+  it('shows the targets of the last calculation at the top of the sheet, next to the sums, as she edits', async () => {
     const user = userEvent.setup()
     const { repo } = fakeRepository([running], [v1], [breakfast])
     render(<PlanSheet patient={ana} repository={repo} today={TODAY} needs={needsRepository(calculation)} />)
 
-    const panel = within(await screen.findByRole('group', { name: 'Necessidades nutricionais' }))
-    expect(panel.getByText('Necessidades · cálculo de 1 dez 2026')).toBeInTheDocument()
-    expect(panel.getByText('92,4 kg')).toBeInTheDocument()
-    expect(panel.getByText('33,5 kg/m² · Obesidade I')).toBeInTheDocument()
-    expect(panel.getByText('60,6 kg')).toBeInTheDocument()
-    // From IMC 30 the adjusted weight is used: 60,6 + 0,25 × (92,4 − 60,6).
-    expect(panel.getByText('68,6 kg')).toBeInTheDocument()
-    expect(panel.getByText('1700 kcal/dia')).toBeInTheDocument()
-    expect(panel.getByText('106 g · 25 %')).toBeInTheDocument()
-    expect(panel.getByText('191 g · 45 %')).toBeInTheDocument()
-    expect(panel.getByText('57 g · 30 %')).toBeInTheDocument()
-    expect(panel.getByText(/L por dia$/)).toBeInTheDocument()
-    expect(panel.getByRole('link', { name: 'Ver no separador Necessidades' })).toHaveAttribute('href', '#/pacientes/pat1/necessidades')
-
+    const block = await screen.findByRole('group', { name: 'Metas e total do dia' })
+    const top = within(block)
+    expect(top.getByText('Metas do plano · cálculo de 1 dez 2026')).toBeInTheDocument()
+    const row = (label: string) => within(top.getByRole('cell', { name: label }).closest('tr')!)
     // 40 g of oats: 152 kcal, 5,2 g protein, 24 g carbs, 2,8 g fat.
-    const day = within(screen.getByLabelText('Total do dia'))
-    expect(day.getByText('meta 1700 · faltam 1548')).toBeInTheDocument()
-    expect(day.getByText('meta 106 · faltam 101')).toBeInTheDocument()
+    expect(row('Energia').getByRole('cell', { name: '1700 kcal' })).toBeInTheDocument()
+    expect(row('Energia').getByText('faltam 1548')).toBeInTheDocument()
+    expect(row('Proteína').getByRole('cell', { name: '106 g · 25 %' })).toBeInTheDocument()
+    expect(row('Proteína').getByText('faltam 101')).toBeInTheDocument()
+    expect(row('Hidratos de carbono').getByRole('cell', { name: '191 g · 45 %' })).toBeInTheDocument()
+    expect(row('Gordura').getByRole('cell', { name: '57 g · 30 %' })).toBeInTheDocument()
+    // Only the targets: no BMI, ideal weight or adjusted weight here.
+    expect(block).not.toHaveTextContent(/IMC|Peso ideal|Peso ajustado/)
+    expect(top.getByRole('link', { name: 'Ver no separador Cálculos' })).toHaveAttribute('href', '#/pacientes/pat1/calculos')
+
     const grams = screen.getByLabelText('Quantidade de Flocos de aveia em gramas')
     await user.clear(grams)
     await user.type(grams, '500')
     // 500 g: 1900 kcal, 65 g protein, 300 g carbs, 35 g fat.
-    expect(day.getByText('meta 1700 · mais 200')).toBeInTheDocument()
-    expect(day.getByText('meta 106 · faltam 41')).toBeInTheDocument()
-    expect(day.getByText('meta 191 · mais 109')).toBeInTheDocument()
-    expect(day.getByText('meta 57 · faltam 22')).toBeInTheDocument()
+    expect(row('Energia').getByText('mais 200')).toBeInTheDocument()
+    expect(row('Proteína').getByText('faltam 41')).toBeInTheDocument()
+    expect(row('Hidratos de carbono').getByText('mais 109')).toBeInTheDocument()
+    expect(row('Gordura').getByText('faltam 22')).toBeInTheDocument()
+    // Micronutrients: the day sums only. 500 g of oats: 50 g fibre, 5 g sugars, 6 g saturated fat, 250 mg calcium.
+    const micro = top
+    expect(micro.getByText('Fibra').nextSibling).toHaveTextContent('50,0 g')
+    expect(micro.getByText('Açúcares').nextSibling).toHaveTextContent('5,0 g')
+    expect(micro.getByText('Gordura saturada').nextSibling).toHaveTextContent('6,0 g')
+    expect(micro.getByText('Cálcio').nextSibling).toHaveTextContent('250,0 mg')
 
     // Only for the professional: the printout (and so the PDF) never carries it.
     const paper = document.querySelector('.plan-print') as HTMLElement
-    expect(paper).not.toHaveTextContent(/Necessidades|meta/)
+    expect(paper).not.toHaveTextContent(/Metas|meta|faltam|Micronutrientes/)
   })
 
-  it('without a calculation, says so and links to the needs tab', async () => {
-    const { repo } = fakeRepository([running], [v1], [breakfast])
+  it('without a calculation, says so and links to the Cálculos tab; a food without a value makes a sum incomplete', async () => {
+    const withYoghurt: SheetMeal = { ...breakfast, items: [...breakfast.items, { key: 'i2', food: yoghurt, grams: '125' }] }
+    const { repo } = fakeRepository([running], [v1], [withYoghurt])
     render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null)} />)
-    const panel = within(await screen.findByRole('region', { name: 'Necessidades nutricionais' }))
-    expect(panel.getByText('Ainda não há cálculo das necessidades.')).toBeInTheDocument()
-    expect(panel.getByRole('link', { name: 'Calcular no separador Necessidades' })).toHaveAttribute('href', '#/pacientes/pat3/necessidades')
-    expect(await screen.findByLabelText('Total do dia')).not.toHaveTextContent('meta')
+    const top = within(await screen.findByRole('group', { name: 'Metas e total do dia' }))
+    expect(top.getByText('Ainda não há cálculos para esta paciente.')).toBeInTheDocument()
+    expect(top.getByRole('link', { name: 'Abrir o separador Cálculos' })).toHaveAttribute('href', '#/pacientes/pat3/calculos')
+    expect(top.queryByRole('columnheader', { name: 'Meta' })).not.toBeInTheDocument()
+    // The yoghurt has no saturated fat value: the sum counts the oats only and says so.
+    expect(top.getByText('Gordura saturada').nextSibling).toHaveTextContent('0,5 g · sem valor em 1 alimento')
+    expect(top.getByText('Cálcio').nextSibling).toHaveTextContent('170,0 mg')
   })
 })

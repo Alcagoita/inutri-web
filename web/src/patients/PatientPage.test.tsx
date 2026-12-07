@@ -102,10 +102,10 @@ describe('patient page', () => {
     const tabs = within(await screen.findByRole('navigation', { name: 'Separadores da paciente' }))
     expect(tabs.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Resumo e evolução', '#/pacientes/p3'],
-      ['Necessidades', '#/pacientes/p3/necessidades'],
+      ['Ficha clínica (privada)', '#/pacientes/p3/ficha'],
+      ['Cálculos', '#/pacientes/p3/calculos'],
       ['Plano', '#/pacientes/p3/plano'],
       ['Documentos', '#/pacientes/p3/documentos'],
-      ['Ficha clínica (privada)', '#/pacientes/p3/ficha'],
     ])
     expect(tabs.getByRole('link', { name: 'Ficha clínica (privada)' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('region', { name: 'Resumo' })).not.toBeInTheDocument()

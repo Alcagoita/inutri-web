@@ -13,6 +13,10 @@ export interface PlanFood {
   carbs_g: number
   fat_g: number
   fibre_g: number
+  /** May be unknown (null), which is not 0 (INU-41). */
+  sugars_g: number | null
+  saturated_fat_g: number | null
+  calcium_mg: number | null
 }
 
 export interface Plan {
@@ -107,6 +111,41 @@ function rounded(t: Totals): Totals {
 /** Subtotal of a meal, rounded to one decimal like the database view. */
 export function mealTotals(meal: SheetMeal): Totals {
   return rounded(sum(meal.items.map(itemTotals)))
+}
+
+export const MICRONUTRIENTS = [
+  { key: 'fibre_g', label: 'Fibra', unit: 'g' },
+  { key: 'sugars_g', label: 'Açúcares', unit: 'g' },
+  { key: 'saturated_fat_g', label: 'Gordura saturada', unit: 'g' },
+  { key: 'calcium_mg', label: 'Cálcio', unit: 'mg' },
+] as const
+
+export type Micronutrient = (typeof MICRONUTRIENTS)[number]['key']
+
+/** A day sum of a micronutrient: the known values, and how many foods on the sheet have no value for it. */
+export interface MicroTotal {
+  value: number
+  unknown: number
+}
+
+/**
+ * Day sums of the micronutrients the food base keeps (INU-85), rounded to one decimal. A food without a value counts
+ * as unknown, never as 0, so the sheet can say the sum is incomplete.
+ */
+export function dayMicronutrients(meals: SheetMeal[]): Record<Micronutrient, MicroTotal> {
+  const out = {} as Record<Micronutrient, MicroTotal>
+  const items = meals.flatMap((m) => m.items)
+  for (const { key } of MICRONUTRIENTS) {
+    let value = 0
+    let unknown = 0
+    for (const i of items) {
+      const per100 = i.food[key]
+      if (per100 === null) unknown++
+      else value += (per100 * (readGrams(i.grams) ?? 0)) / 100
+    }
+    out[key] = { value: round1(value), unknown }
+  }
+  return out
 }
 
 /** Total of the day with the share of energy from protein, carbs and fat (4/4/9 kcal per gram). */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { PrivateBadge } from '../clinical/ClinicalRecordTab'
 import { SEX_LABEL } from '../clinical/model'
 import { shortDate } from '../patients/model'
@@ -40,58 +40,55 @@ function message(error: unknown): string {
 
 type Loaded = StartingData & { assessments: Assessment[] }
 
-/** The worked-out values, as a list of label and value. */
-function Results({ r, weight, height, age, sex, waist }: { r: NeedsResults; weight: number; height: number; age: number; sex: string; waist: number | null }) {
+/** One worked-out value in its own card (INU-85). */
+function ResultCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="card needs-card" aria-labelledby={id}>
+      <h4 id={id}>{title}</h4>
+      {children}
+    </section>
+  )
+}
+
+/** The worked-out values, each calculation in its own card. */
+function Results({ r, waist }: { r: NeedsResults; waist: number | null }) {
   const [low, high] = r.range
   return (
-    <dl className="needs-results">
-      <div>
-        <dt>Peso · altura</dt>
-        <dd>
-          {oneDecimal(weight)} kg · {whole(height)} cm
-        </dd>
-      </div>
-      <div>
-        <dt>Idade · género</dt>
-        <dd>
-          {age} anos · {sex}
-        </dd>
-      </div>
-      <div>
-        <dt>IMC</dt>
-        <dd>
+    <div className="needs-cards">
+      <ResultCard id="nd-r-bmi" title="IMC">
+        <p>
           {oneDecimal(r.bmi)} kg/m² · {BMI_CLASS_LABEL[r.bmiClass]}
-        </dd>
-      </div>
-      <div>
-        <dt>Perímetro da cintura</dt>
-        <dd>{waist === null || !r.waistRisk ? 'Sem medição' : `${oneDecimal(waist)} cm · ${WAIST_RISK_LABEL[r.waistRisk]}`}</dd>
-      </div>
-      <div>
-        <dt>Metabolismo basal</dt>
-        <dd>{whole(r.basal)} kcal/dia</dd>
-      </div>
-      <div>
-        <dt>Necessidades energéticas</dt>
-        <dd>{whole(r.energy)} kcal/dia</dd>
-      </div>
-      <div>
-        <dt>Peso ideal</dt>
-        <dd>
+        </p>
+      </ResultCard>
+      <ResultCard id="nd-r-waist" title="Perímetro da cintura">
+        <p>{waist === null || !r.waistRisk ? 'Sem medição' : `${oneDecimal(waist)} cm · ${WAIST_RISK_LABEL[r.waistRisk]}`}</p>
+      </ResultCard>
+      <ResultCard id="nd-r-ideal" title="Peso ideal">
+        <p>
           {oneDecimal(r.ideal)} kg · intervalo saudável {oneDecimal(low)}–{oneDecimal(high)} kg
-        </dd>
-      </div>
-      <div>
-        <dt>Peso ajustado</dt>
-        <dd>
+        </p>
+      </ResultCard>
+      <ResultCard id="nd-r-adjusted" title="Peso ajustado">
+        <p>
           {oneDecimal(r.adjusted)} kg · {r.usesAdjusted ? 'usado (IMC ≥ 30)' : 'não usado (IMC abaixo de 30)'}
-        </dd>
-      </div>
-      <div>
-        <dt>Necessidades hídricas</dt>
-        <dd>{litres(r.water)} por dia</dd>
-      </div>
-    </dl>
+        </p>
+      </ResultCard>
+      <ResultCard id="nd-r-energy" title="Metabolismo basal e necessidades energéticas">
+        <dl className="needs-results">
+          <div>
+            <dt>Metabolismo basal</dt>
+            <dd>{whole(r.basal)} kcal/dia</dd>
+          </div>
+          <div>
+            <dt>Necessidades energéticas</dt>
+            <dd>{whole(r.energy)} kcal/dia</dd>
+          </div>
+        </dl>
+      </ResultCard>
+      <ResultCard id="nd-r-water" title="Necessidades hídricas">
+        <p>{litres(r.water)} por dia</p>
+      </ResultCard>
+    </div>
   )
 }
 
@@ -128,7 +125,7 @@ function Macros({ t }: { t: Targets }) {
 }
 
 /**
- * The "Necessidades" tab (INU-78): the nutrition-needs calculations decided in INU-76. Reference values for the
+ * The "Cálculos" tab (INU-78, renamed from "Necessidades" in INU-85): the nutrition-needs calculations decided in INU-76. Reference values for the
  * professional only: nothing is sent to the patient, it never reaches the app, and it does not make a plan.
  */
 export function NeedsTab({
@@ -181,7 +178,7 @@ export function NeedsTab({
   const head = (
     <>
       <div className="clinical-head">
-        <h2>Necessidades nutricionais · {patient.name}</h2>
+        <h2>Cálculos · {patient.name}</h2>
         <PrivateBadge />
       </div>
       <p className="muted small">Valores de referência para a nutricionista. Nada disto é enviado à paciente nem faz o plano.</p>
@@ -273,7 +270,7 @@ export function NeedsTab({
         </p>
       )}
 
-      <form className="clinical-grid" onSubmit={onSave} noValidate aria-label="Cálculo das necessidades">
+      <form className="clinical-grid" onSubmit={onSave} noValidate aria-label="Cálculo">
         <div className="clinical-record">
           <section className="card" aria-labelledby="nd-data">
             <div className="clinical-section-head">
@@ -327,19 +324,12 @@ export function NeedsTab({
             </div>
           </section>
 
-          <section className="card" aria-labelledby="nd-results">
+          <section className="needs-results-area" aria-labelledby="nd-results">
             <h3 id="nd-results">Resultados</h3>
             {results && 'inputs' in inputs ? (
-              <Results
-                r={results}
-                weight={inputs.inputs.weight_kg}
-                height={inputs.inputs.height_cm}
-                age={inputs.inputs.age_years}
-                sex={SEX_LABEL[inputs.inputs.sex]}
-                waist={inputs.inputs.waist_cm}
-              />
+              <Results r={results} waist={inputs.inputs.waist_cm} />
             ) : (
-              <p className="muted">Complete ou corrija os dados de partida para ver os resultados.</p>
+              <p className="card muted">Complete ou corrija os dados de partida para ver os resultados.</p>
             )}
           </section>
         </div>

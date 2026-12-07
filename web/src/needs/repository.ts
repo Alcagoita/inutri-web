@@ -4,7 +4,7 @@ import type { Sex } from '../clinical/model'
 import type { Assessment, NewAssessment, StartingData } from './model'
 
 /**
- * The "Necessidades" tab (INU-78). The access rules allow it only to the patient's professional, with the login's
+ * The "Cálculos" tab (INU-78; "Necessidades" until INU-85). The access rules allow it only to the patient's professional, with the login's
  * second step, for every app status; the patient never reads or writes a calculation (INU-77).
  */
 export interface NeedsRepository {
@@ -46,7 +46,7 @@ function toAssessment(a: Record<string, unknown>): Assessment {
 export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
   return {
     async load(patientId) {
-      const doing = 'carregar as necessidades nutricionais'
+      const doing = 'carregar os cálculos'
       const [record, patient, measures, assessments] = await Promise.all([
         db.from('clinical_records').select('birth_date, height_cm, sex').eq('patient_id', patientId).maybeSingle(),
         db.from('patients').select('activity_level, on_glp1').eq('id', patientId).single(),
@@ -95,7 +95,7 @@ export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
-        'carregar o último cálculo das necessidades',
+        'carregar o último cálculo',
       ) as Record<string, unknown> | null
       return found ? toAssessment(found) : null
     },

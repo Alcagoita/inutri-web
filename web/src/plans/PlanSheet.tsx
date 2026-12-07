@@ -5,6 +5,7 @@ import { PatientsError } from '../patients/repository'
 import {
   WEEKDAYS,
   currentPlan,
+  dayMicronutrients,
   dayTotals,
   feedbackDayLabel,
   formatValue,
@@ -32,9 +33,9 @@ import type { PlanRepository } from './repository'
 import { PlanPrint } from './PlanPrint'
 import { printPlan } from './print'
 import { shortDate } from '../patients/model'
-import { compareWithAssessment, type Assessment, type Comparison } from '../needs/model'
+import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
-import { PlanNeeds } from '../needs/PlanNeeds'
+import { PlanTargets } from './PlanTargets'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -110,7 +111,7 @@ export function PlanSheet({
   professional?: string | null
   /** Called after a save, so the page header shows the new dates. */
   onSaved?: () => void
-  /** The last calculation of the needs, shown above the sheet and compared with its sums (INU-85). */
+  /** The calculations: the targets of the last one sit at the top of the sheet, next to its sums (INU-85). */
   needs?: NeedsRepository | null
 }) {
   const [plans, setPlans] = useState<Plan[] | null>(null)
@@ -244,8 +245,6 @@ export function PlanSheet({
     )
 
   const day = sheet ? dayTotals(sheet.meals) : null
-  const versus = day && assessment ? compareWithAssessment(day, assessment) : null
-  const gap = (c: Comparison | undefined) => c && <p className={`small plan-gap gap-${c.gap}`}>{c.text}</p>
   const history = publishedHistory(planVersions)
 
   return (
@@ -304,14 +303,11 @@ export function PlanSheet({
         </div>
       )}
 
-      {needs &&
-        (needsError ? (
-          <p className="foods-notice error" role="alert">
-            {needsError}
-          </p>
-        ) : (
-          assessment !== undefined && <PlanNeeds patientId={patient.id} assessment={assessment} />
-        ))}
+      {needsError && (
+        <p className="foods-notice error" role="alert">
+          {needsError}
+        </p>
+      )}
 
       {!sheet ? (
         <div className="card">
@@ -324,6 +320,8 @@ export function PlanSheet({
         </div>
       ) : (
         <>
+          {day && <PlanTargets patientId={patient.id} day={day} micro={dayMicronutrients(sheet.meals)} assessment={assessment} />}
+
           <div className="card plan-period">
             <h3>Período e terapêutica</h3>
             <div className="plan-fields">
@@ -374,30 +372,6 @@ export function PlanSheet({
               fim, a app deixa de o mostrar.
             </p>
           </div>
-
-          {day && (
-            <div className="summary" aria-label="Total do dia">
-              <article className="summary-card card">
-                <h3>Energia · total do dia</h3>
-                <p className="summary-value">{formatValue('kcal', day.kcal)} kcal</p>
-                {gap(versus?.kcal)}
-              </article>
-              {(
-                [
-                  ['Proteína', day.protein_g, day.protein_pct, versus?.protein],
-                  ['Hidratos', day.carbs_g, day.carbs_pct, versus?.carbs],
-                  ['Gordura', day.fat_g, day.fat_pct, versus?.fat],
-                ] as const
-              ).map(([label, grams, pct, target]) => (
-                <article key={label} className="summary-card card">
-                  <h3>{label} · total do dia</h3>
-                  <p className="summary-value">{formatValue('protein_g', grams)} g</p>
-                  <p className="muted small">{pct === null ? '—' : `${pct}% da energia`}</p>
-                  {gap(target)}
-                </article>
-              ))}
-            </div>
-          )}
 
           <div className="card">
             <div className="plan-head">

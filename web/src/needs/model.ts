@@ -386,7 +386,7 @@ export interface Comparison {
   /** Plan minus target. */
   difference: number
   gap: Gap
-  /** "meta 1 700 · faltam 50", "meta 1 700 · mais 50", "meta 1 700 · na meta". */
+  /** "faltam 50", "mais 50" or "na meta". */
   text: string
 }
 
@@ -396,8 +396,8 @@ export function compareWithTarget(value: number, target: number): Comparison {
   const t = Math.round(target)
   const difference = v - t
   const gap: Gap = difference < 0 ? 'below' : difference > 0 ? 'above' : 'on'
-  const rest = gap === 'below' ? `faltam ${whole(-difference)}` : gap === 'above' ? `mais ${whole(difference)}` : 'na meta'
-  return { value: v, target: t, difference, gap, text: `meta ${whole(t)} · ${rest}` }
+  const text = gap === 'below' ? `faltam ${whole(-difference)}` : gap === 'above' ? `mais ${whole(difference)}` : 'na meta'
+  return { value: v, target: t, difference, gap, text }
 }
 
 export interface PlanComparison {

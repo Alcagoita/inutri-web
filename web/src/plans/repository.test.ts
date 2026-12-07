@@ -28,7 +28,7 @@ function fakeDb(answers: Record<string, Answer | ((op: string[]) => Answer)>) {
   return { db: db as unknown as SupabaseClient, calls }
 }
 
-const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10 }
+const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10, sugars_g: 1, saturated_fat_g: 1.2, calcium_mg: 50 }
 const sheet: Sheet = {
   start_date: '2026-12-18',
   end_date: '2027-01-14',
@@ -65,7 +65,7 @@ describe('supabasePlanRepository', () => {
             id: 'm1',
             name: 'Almoço',
             position: 0,
-            plan_items: [{ id: 'i1', grams: '120.5', foods: { ...oats, kcal: '380', protein_g: '13.0' } }],
+            plan_items: [{ id: 'i1', grams: '120.5', foods: { ...oats, kcal: '380', protein_g: '13.0', calcium_mg: '50.0', saturated_fat_g: null } }],
           },
         ],
       },
@@ -75,6 +75,8 @@ describe('supabasePlanRepository', () => {
     expect(out.meals[0].name).toBe('Almoço')
     expect(out.meals[0].items[0].grams).toBe('120,5')
     expect(out.meals[0].items[0].food.kcal).toBe(380)
+    // Micronutrients as numbers; an unknown value stays unknown (INU-85).
+    expect(out.meals[0].items[0].food).toMatchObject({ calcium_mg: 50, saturated_fat_g: null, sugars_g: 1 })
     expect(calls).toContainEqual({ table: 'plan_meals', op: 'order', args: ['position'] })
   })
 
