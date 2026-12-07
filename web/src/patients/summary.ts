@@ -188,9 +188,10 @@ export type PatientTab = 'resumo' | 'plano' | 'documentos' | 'necessidades' | 'f
 
 export const TABS: { id: PatientTab; label: string }[] = [
   { id: 'resumo', label: 'Resumo e evolução' },
+  // The needs come before the plan: she works them out first, then builds the plan against them (INU-85).
+  { id: 'necessidades', label: 'Necessidades' },
   { id: 'plano', label: 'Plano' },
   { id: 'documentos', label: 'Documentos' },
-  { id: 'necessidades', label: 'Necessidades' },
   { id: 'ficha', label: 'Ficha clínica (privada)' },
 ]
 

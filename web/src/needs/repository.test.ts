@@ -8,7 +8,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
   const db = {
     from(table: string) {
       const chain: Record<string, unknown> = {}
-      for (const op of ['select', 'insert', 'delete', 'eq', 'in', 'order', 'single', 'maybeSingle']) {
+      for (const op of ['select', 'insert', 'delete', 'eq', 'in', 'order', 'limit', 'single', 'maybeSingle']) {
         chain[op] = (...args: unknown[]) => {
           calls.push({ table, op, args })
           return chain
@@ -64,6 +64,18 @@ describe('supabaseNeedsRepository', () => {
     await supabaseNeedsRepository(db).remove('a1')
     expect(calls.find((c) => c.op === 'insert')?.args[0]).toEqual({ patient_id: 'p1', ...saved })
     expect(calls).toContainEqual({ table: 'nutrition_assessments', op: 'eq', args: ['id', 'a1'] })
+  })
+
+  it('reads only the last calculation, newest first, numbers as numbers; null without one', async () => {
+    const { db, calls } = fakeDb({
+      nutrition_assessments: { data: { ...saved, id: 'a1', created_at: '2026-12-05T10:00:00Z', weight_kg: '92.4', fat_pct: '30.0' } },
+    })
+    expect(await supabaseNeedsRepository(db).latest('p1')).toMatchObject({ id: 'a1', weight_kg: 92.4, fat_pct: 30 })
+    expect(calls).toContainEqual({ table: 'nutrition_assessments', op: 'eq', args: ['patient_id', 'p1'] })
+    expect(calls).toContainEqual({ table: 'nutrition_assessments', op: 'order', args: ['assessed_on', { ascending: false }] })
+    expect(calls).toContainEqual({ table: 'nutrition_assessments', op: 'order', args: ['created_at', { ascending: false }] })
+    expect(calls).toContainEqual({ table: 'nutrition_assessments', op: 'limit', args: [1] })
+    expect(await supabaseNeedsRepository(fakeDb().db).latest('p1')).toBeNull()
   })
 
   it('a refused session is a clear message', async () => {

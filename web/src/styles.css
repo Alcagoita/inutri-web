@@ -458,3 +458,11 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .needs-macros { width: 100%; border-collapse: collapse; font-size: 14px; }
 .needs-macros th, .needs-macros td { text-align: left; padding: 8px 6px; border-top: 1px solid #efe9de; }
 .needs-macros th { font-weight: 600; color: #5e574f; }
+
+/* The last calculation of the needs on the plan sheet, and the plan against its targets (INU-85). Never red. */
+.plan-needs summary { cursor: pointer; list-style-position: outside; }
+.plan-needs summary h3 { display: inline; }
+.plan-needs[open] summary { margin-bottom: 12px; }
+.plan-gap { margin: 0; align-self: flex-start; padding: 2px 8px; border-radius: 99px; color: var(--seed); font-variant-numeric: tabular-nums; }
+.gap-on { background: var(--light-green); color: var(--rind); }
+.gap-below, .gap-above { background: #fdf1d8; border: 1px solid var(--honey); }

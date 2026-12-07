@@ -269,7 +269,14 @@ export function PatientPage({
         </>
       ) : tab === 'plano' ? (
         plans ? (
-          <PlanSheet patient={p} repository={plans} today={today} professional={professional} onSaved={() => void load()} />
+          <PlanSheet
+            patient={p}
+            repository={plans}
+            today={today}
+            professional={professional}
+            needs={needs}
+            onSaved={() => void load()}
+          />
         ) : (
           <section className="card" aria-label="Plano">
             <p className="muted">O plano não está disponível sem ligação ao servidor.</p>

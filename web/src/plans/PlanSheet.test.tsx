@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { PlanSheet } from './PlanSheet'
 import type { Plan, PlanFood, PlanVersion, SheetMeal } from './model'
 import type { PlanRepository } from './repository'
+import type { Assessment } from '../needs/model'
+import type { NeedsRepository } from '../needs/repository'
 
 // Made-up patients, foods and plans only.
 const TODAY = '2026-12-03'
@@ -35,6 +37,21 @@ function fakeRepository(
 const running: Plan = { id: 'p1', start_date: '2026-11-20', end_date: '2026-12-17', medication_weekday: 3 }
 const v1: PlanVersion = { id: 'v1', plan_id: 'p1', version: 1, status: 'published', note_to_patient: 'Beber água.', published_at: '2026-11-16T10:00:00Z' }
 const breakfast: SheetMeal = { key: 'm1', name: 'Pequeno-almoço', items: [{ key: 'i1', food: oats, grams: '40' }] }
+
+// A made-up calculation: 92,4 kg and 166 cm (IMC 33,5), target 1700 kcal at 25/45/30 % → 106 g, 191 g and 57 g.
+const calculation: Assessment = {
+  id: 'a1', assessed_on: '2026-12-01', created_at: '2026-12-01T10:00:00Z', weight_kg: 92.4, height_cm: 166, sex: 'female',
+  age_years: 42, waist_cm: null, activity_factor: 1.55, objective: 'lose', glp1: true, target_kcal: 1700, protein_pct: 25,
+  carbs_pct: 45, fat_pct: 30,
+}
+const needsRepository = (latest: Assessment | null): NeedsRepository => ({
+  load: async () => {
+    throw new Error('not used here')
+  },
+  latest: async () => latest,
+  save: async () => undefined,
+  remove: async () => undefined,
+})
 
 describe('PlanSheet', () => {
   it('builds a first plan by hand: meals, foods from the base, grams, and the sums follow', async () => {
@@ -138,5 +155,51 @@ describe('PlanSheet', () => {
     expect(paper).toHaveTextContent('3 de dezembro de 2026')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
     print.mockRestore()
+  })
+
+  it('shows the last calculation of the needs above the sheet, and the sums against its targets as she edits', async () => {
+    const user = userEvent.setup()
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={ana} repository={repo} today={TODAY} needs={needsRepository(calculation)} />)
+
+    const panel = within(await screen.findByRole('group', { name: 'Necessidades nutricionais' }))
+    expect(panel.getByText('Necessidades · cálculo de 1 dez 2026')).toBeInTheDocument()
+    expect(panel.getByText('92,4 kg')).toBeInTheDocument()
+    expect(panel.getByText('33,5 kg/m² · Obesidade I')).toBeInTheDocument()
+    expect(panel.getByText('60,6 kg')).toBeInTheDocument()
+    // From IMC 30 the adjusted weight is used: 60,6 + 0,25 × (92,4 − 60,6).
+    expect(panel.getByText('68,6 kg')).toBeInTheDocument()
+    expect(panel.getByText('1700 kcal/dia')).toBeInTheDocument()
+    expect(panel.getByText('106 g · 25 %')).toBeInTheDocument()
+    expect(panel.getByText('191 g · 45 %')).toBeInTheDocument()
+    expect(panel.getByText('57 g · 30 %')).toBeInTheDocument()
+    expect(panel.getByText(/L por dia$/)).toBeInTheDocument()
+    expect(panel.getByRole('link', { name: 'Ver no separador Necessidades' })).toHaveAttribute('href', '#/pacientes/pat1/necessidades')
+
+    // 40 g of oats: 152 kcal, 5,2 g protein, 24 g carbs, 2,8 g fat.
+    const day = within(screen.getByLabelText('Total do dia'))
+    expect(day.getByText('meta 1700 · faltam 1548')).toBeInTheDocument()
+    expect(day.getByText('meta 106 · faltam 101')).toBeInTheDocument()
+    const grams = screen.getByLabelText('Quantidade de Flocos de aveia em gramas')
+    await user.clear(grams)
+    await user.type(grams, '500')
+    // 500 g: 1900 kcal, 65 g protein, 300 g carbs, 35 g fat.
+    expect(day.getByText('meta 1700 · mais 200')).toBeInTheDocument()
+    expect(day.getByText('meta 106 · faltam 41')).toBeInTheDocument()
+    expect(day.getByText('meta 191 · mais 109')).toBeInTheDocument()
+    expect(day.getByText('meta 57 · faltam 22')).toBeInTheDocument()
+
+    // Only for the professional: the printout (and so the PDF) never carries it.
+    const paper = document.querySelector('.plan-print') as HTMLElement
+    expect(paper).not.toHaveTextContent(/Necessidades|meta/)
+  })
+
+  it('without a calculation, says so and links to the needs tab', async () => {
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null)} />)
+    const panel = within(await screen.findByRole('region', { name: 'Necessidades nutricionais' }))
+    expect(panel.getByText('Ainda não há cálculo das necessidades.')).toBeInTheDocument()
+    expect(panel.getByRole('link', { name: 'Calcular no separador Necessidades' })).toHaveAttribute('href', '#/pacientes/pat3/necessidades')
+    expect(await screen.findByLabelText('Total do dia')).not.toHaveTextContent('meta')
   })
 })
