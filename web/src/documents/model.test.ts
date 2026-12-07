@@ -1,5 +1,12 @@
 import {
+  categoryChanged,
+  CATEGORY_LABEL,
   checkFile,
+  countByCategory,
+  DEFAULT_CATEGORY,
+  filterByCategory,
+  groupByCategory,
+  isCategory,
   checkName,
   dateLabel,
   downloadName,
@@ -15,9 +22,10 @@ import {
 } from './model'
 
 // Made-up documents only.
-const doc = (id: string, name: string, patients = 0): LibraryDocument => ({
+const doc = (id: string, name: string, patients = 0, category: LibraryDocument['category'] = 'document'): LibraryDocument => ({
   id,
   name,
+  category,
   storage_path: `prof/${id}-v1-x.pdf`,
   uploaded_at: '2026-12-02T10:00:00Z',
   updated_at: null,
@@ -102,5 +110,53 @@ describe('order', () => {
 
   it('on a patient’s page, hers first', () => {
     expect(forPatient(docs, new Set(['1'])).map((d) => d.id)).toEqual(['1', '2', '3'])
+  })
+})
+
+describe('categories', () => {
+  const library = [
+    doc('a', 'Panquecas de aveia', 0, 'recipe'),
+    doc('b', 'Guia do prato', 2),
+    doc('c', 'Registo de fome', 1, 'tool'),
+    doc('d', 'Sopa de legumes', 0, 'recipe'),
+  ]
+
+  it('names the three categories, "Documento de apoio" by default', () => {
+    expect(CATEGORY_LABEL).toEqual({ document: 'Documento de apoio', recipe: 'Receita', tool: 'Ferramenta' })
+    expect(DEFAULT_CATEGORY).toBe('document')
+    expect(isCategory('recipe')).toBe(true)
+    expect(isCategory('coaching')).toBe(false)
+    expect(isCategory(undefined)).toBe(false)
+  })
+
+  it('filters the library by category', () => {
+    expect(filterByCategory(library, 'all')).toEqual(library)
+    expect(filterByCategory(library, 'recipe').map((d) => d.id)).toEqual(['a', 'd'])
+    expect(filterByCategory(library, 'tool').map((d) => d.id)).toEqual(['c'])
+  })
+
+  it('counts each filter', () => {
+    expect(countByCategory(library)).toEqual({ all: 4, document: 1, recipe: 2, tool: 1 })
+    expect(countByCategory([])).toEqual({ all: 0, document: 0, recipe: 0, tool: 0 })
+  })
+
+  it('groups support documents, recipes and tools, in that order, keeping the order inside each group and leaving out empty ones', () => {
+    const groups = groupByCategory(forPatient(library, new Set(['d'])))
+    expect(groups.map((g) => [g.title, g.docs.map((d) => d.id)])).toEqual([
+      ['Documentos de apoio', ['b']],
+      ['Receitas', ['d', 'a']],
+      ['Ferramentas', ['c']],
+    ])
+    expect(groupByCategory([doc('x', 'Registo', 0, 'tool')]).map((g) => g.category)).toEqual(['tool'])
+  })
+
+  it('says where the patients who have it now see it', () => {
+    expect(categoryChanged(doc('a', 'Panquecas de aveia'), 'recipe')).toBe('"Panquecas de aveia" é agora: Receita.')
+    expect(categoryChanged(doc('c', 'Registo de fome', 1), 'tool')).toBe(
+      '"Registo de fome" é agora: Ferramenta. A paciente que o tem vê-o nas ferramentas da app.',
+    )
+    expect(categoryChanged(doc('b', 'Guia do prato', 3), 'document')).toBe(
+      '"Guia do prato" é agora: Documento de apoio. As 3 pacientes que o têm veem-no nos documentos de apoio da app.',
+    )
   })
 })
