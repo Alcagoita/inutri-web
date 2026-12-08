@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { browserFiles, FileButtons, message, UploadForm, type FileActions } from './DocumentParts'
-import { dateLabel, forPatient, type LibraryDocument } from './model'
+import { dateLabel, forPatient, groupByCategory, type LibraryDocument } from './model'
 import type { DocumentRepository } from './repository'
 
 /**
- * A patient's Documents tab (INU-12): the library with a box to give or take back each document. A document given
+ * A patient's Documents tab (INU-12): the library with a box to give or take back each document, grouped by category
+ * (support documents, recipes, tools: INU-74), hers first in each group. A document given
  * to her shows in the app; with or without the app, the professional downloads or prints it to hand it over.
  */
 export function PatientDocuments({
@@ -101,10 +102,10 @@ export function PatientDocuments({
           title={`Carregar documento para ${first}`}
           submitLabel={`Carregar e dar a ${first}`}
           onCancel={() => setAdding(false)}
-          onUpload={async (file, name) => {
+          onUpload={async (file, name, category) => {
             setNotice(null)
             try {
-              await repository.upload(file, name, patient.id)
+              await repository.upload(file, name, category, patient.id)
               setAdding(false)
               await load()
               setNotice({ text: `"${name.trim()}" entrou na biblioteca e foi dado a ${first}.` })
@@ -118,27 +119,32 @@ export function PatientDocuments({
       {docs.length === 0 ? (
         <p className="muted">A biblioteca ainda está vazia. O documento que carregar aqui entra na biblioteca.</p>
       ) : (
-        <ul className="doc-list" aria-label="Documentos da biblioteca">
-          {docs.map((d) => (
-            <li key={d.id} className={given.has(d.id) ? 'given' : undefined}>
-              <label className="check doc-main">
-                <input
-                  type="checkbox"
-                  checked={given.has(d.id)}
-                  disabled={busy !== null}
-                  onChange={(e) => void toggle(d, e.target.checked)}
-                />
-                <span>
-                  <span className="doc-name">{d.name}</span>
-                  <span className="muted small"> · {dateLabel(d)}</span>
-                </span>
-              </label>
-              <div className="doc-actions">
-                <FileButtons doc={d} repository={repository} files={files} onError={(text) => setNotice({ text, error: true })} />
-              </div>
-            </li>
-          ))}
-        </ul>
+        groupByCategory(docs).map((group) => (
+          <div key={group.category} className="doc-group">
+            <h3 id={`docs-${group.category}`}>{group.title}</h3>
+            <ul className="doc-list" aria-labelledby={`docs-${group.category}`}>
+              {group.docs.map((d) => (
+                <li key={d.id} className={given.has(d.id) ? 'given' : undefined}>
+                  <label className="check doc-main">
+                    <input
+                      type="checkbox"
+                      checked={given.has(d.id)}
+                      disabled={busy !== null}
+                      onChange={(e) => void toggle(d, e.target.checked)}
+                    />
+                    <span>
+                      <span className="doc-name">{d.name}</span>
+                      <span className="muted small"> · {dateLabel(d)}</span>
+                    </span>
+                  </label>
+                  <div className="doc-actions">
+                    <FileButtons doc={d} repository={repository} files={files} onError={(text) => setNotice({ text, error: true })} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       )}
     </section>
   )

@@ -1,7 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { PatientsError } from '../patients/repository'
 import { printFile, startDownload } from './files'
-import { ACCEPT, checkFile, checkName, nameFromFile, type LibraryDocument } from './model'
+import {
+  ACCEPT,
+  CATEGORIES,
+  CATEGORY_LABEL,
+  checkFile,
+  checkName,
+  DEFAULT_CATEGORY,
+  isCategory,
+  nameFromFile,
+  type DocumentCategory,
+  type LibraryDocument,
+} from './model'
 import type { DocumentRepository } from './repository'
 
 export function message(error: unknown): string {
@@ -16,7 +27,40 @@ export interface FileActions {
 
 export const browserFiles: FileActions = { download: startDownload, print: printFile }
 
-/** A new document: a file and its name (taken from the file, editable). */
+/** The three categories, "Documento de apoio" first. */
+export function CategorySelect({
+  id,
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  id?: string
+  label?: string
+  value: DocumentCategory
+  disabled?: boolean
+  onChange: (category: DocumentCategory) => void
+}) {
+  return (
+    <select
+      id={id}
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => {
+        if (isCategory(e.target.value)) onChange(e.target.value)
+      }}
+    >
+      {CATEGORIES.map((c) => (
+        <option key={c} value={c}>
+          {CATEGORY_LABEL[c]}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/** A new document: a file, its name (taken from the file, editable) and its category ("Documento de apoio" by default). */
 export function UploadForm({
   title,
   submitLabel,
@@ -25,11 +69,12 @@ export function UploadForm({
 }: {
   title: string
   submitLabel: string
-  onUpload: (file: File, name: string) => Promise<void>
+  onUpload: (file: File, name: string, category: DocumentCategory) => Promise<void>
   onCancel: () => void
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
+  const [category, setCategory] = useState<DocumentCategory>(DEFAULT_CATEGORY)
   const [errors, setErrors] = useState<{ file?: string; name?: string }>({})
   const [busy, setBusy] = useState(false)
 
@@ -40,7 +85,7 @@ export function UploadForm({
     if (found.file || found.name) return
     setBusy(true)
     try {
-      await onUpload(file!, name)
+      await onUpload(file!, name, category)
     } finally {
       setBusy(false)
     }
@@ -69,6 +114,10 @@ export function UploadForm({
           <label htmlFor="doc-name">Nome</label>
           <input id="doc-name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={errors.name ? true : undefined} />
           {errors.name && <span className="field-error">{errors.name}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor="doc-category">Categoria</label>
+          <CategorySelect id="doc-category" value={category} onChange={setCategory} />
         </div>
       </div>
       <div className="form-actions">

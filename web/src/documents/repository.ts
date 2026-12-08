@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
-import { downloadName, fileType, pathVersion, storagePath, type LibraryDocument } from './model'
+import { downloadName, fileType, pathVersion, storagePath, type DocumentCategory, type LibraryDocument } from './model'
 
 /** The library (INU-12) and the documents each patient gets. Files stay in the bucket "documents" (Supabase, EU). */
 export interface DocumentRepository {
@@ -8,9 +8,11 @@ export interface DocumentRepository {
   list(): Promise<LibraryDocument[]>
   /** Ids of the library documents given to a patient. */
   given(patientId: string): Promise<Set<string>>
-  /** Uploads a new document; with `patientId`, it is given to her at once. */
-  upload(file: File, name: string, patientId?: string): Promise<void>
+  /** Uploads a new document in a category; with `patientId`, it is given to her at once. */
+  upload(file: File, name: string, category: DocumentCategory, patientId?: string): Promise<void>
   rename(id: string, name: string): Promise<void>
+  /** Changes where the app shows it, for every patient who has it. Does not mark it "Atualizado". */
+  setCategory(id: string, category: DocumentCategory): Promise<void>
   /** A new file for the same document: every patient who has it gets it ("Atualizado" in the app). */
   replace(doc: LibraryDocument, file: File): Promise<void>
   /** Removes it from the library, from every patient who has it, and deletes the file. */
@@ -52,7 +54,7 @@ export function supabaseDocumentRepository(db: SupabaseClient): DocumentReposito
   return {
     async list() {
       const rows = check(
-        await db.from('library_documents').select('id, name, storage_path, uploaded_at, updated_at, patient_documents(count)'),
+        await db.from('library_documents').select('id, name, category, storage_path, uploaded_at, updated_at, patient_documents(count)'),
         'carregar a biblioteca',
       ) as Row[]
       return rows.map(({ patient_documents, ...d }) => ({ ...d, patients: patient_documents[0]?.count ?? 0 }))
@@ -66,14 +68,14 @@ export function supabaseDocumentRepository(db: SupabaseClient): DocumentReposito
       return new Set(rows.map((r) => r.library_document_id))
     },
 
-    async upload(file, name, patientId) {
+    async upload(file, name, category, patientId) {
       const doing = 'carregar o documento'
       const owner = await professionalId(doing)
       const id = crypto.randomUUID()
       const path = storagePath(owner, id, file.name)
       // The file first: a row never points to a missing file.
       await store(path, file, doing)
-      const inserted = await db.from('library_documents').insert({ id, professional_id: owner, name: name.trim(), storage_path: path })
+      const inserted = await db.from('library_documents').insert({ id, professional_id: owner, name: name.trim(), category, storage_path: path })
       if (inserted.error) {
         await db.storage.from(BUCKET).remove([path])
         fail(inserted.error, doing)
@@ -83,6 +85,11 @@ export function supabaseDocumentRepository(db: SupabaseClient): DocumentReposito
 
     async rename(id, name) {
       check(await db.from('library_documents').update({ name: name.trim() }).eq('id', id), 'mudar o nome')
+    },
+
+    async setCategory(id, category) {
+      // Only the category: updated_at stays, so the app does not show it as "Atualizado".
+      check(await db.from('library_documents').update({ category }).eq('id', id), 'mudar a categoria')
     },
 
     async replace(doc, file) {

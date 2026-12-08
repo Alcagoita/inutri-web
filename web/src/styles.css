@@ -386,7 +386,7 @@ a.patient-name { color: var(--rind); }
 .doc-form { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--card-line); border-radius: 12px; padding: 16px; background: #fff; }
 .doc-form h3 { margin: 0; font-size: 16px; color: var(--rind); }
 .doc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.doc-fields input:not([type='file']), .doc-rename input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.doc-fields input:not([type='file']), .doc-fields select, .doc-rename input, .doc-category select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
 .doc-list { list-style: none; margin: 0; padding: 0; }
 .doc-list.card { padding: 6px 22px; gap: 0; }
 .doc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid #efe9de; }
@@ -397,6 +397,10 @@ a.patient-name { color: var(--rind); }
 .doc-name { font-weight: 600; }
 .doc-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .doc-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.doc-category { display: inline-flex; align-items: center; gap: 8px; }
+.doc-category select { padding: 5px 10px; font-size: 13px; }
+.doc-group + .doc-group { margin-top: 14px; }
+.doc-group h3 { margin: 0 0 2px; font-size: 14px; color: var(--rind); }
 
 /* Consent (INU-59): a warning that never blocks; honey, never red. */
 .pill-consent-missing { background: #fdf0d3; color: var(--seed); border: 1px solid var(--honey); }

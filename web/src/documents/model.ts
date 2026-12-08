@@ -2,9 +2,36 @@
 // Each file exists once in the library; giving it to a patient links it to her. Made-up data only in tests.
 import { shortDate } from '../patients/model'
 
+/** Where the app shows a document (INU-70, INU-72): support documents, Receitas (Nutrição) or Ferramentas (Hábitos). */
+export type DocumentCategory = 'document' | 'recipe' | 'tool'
+
+/** In the order the website shows them. */
+export const CATEGORIES: DocumentCategory[] = ['document', 'recipe', 'tool']
+
+/** The name of one category on the website. */
+export const CATEGORY_LABEL: Record<DocumentCategory, string> = {
+  document: 'Documento de apoio',
+  recipe: 'Receita',
+  tool: 'Ferramenta',
+}
+
+/** The heading of a group of documents. */
+export const CATEGORY_GROUP: Record<DocumentCategory, string> = {
+  document: 'Documentos de apoio',
+  recipe: 'Receitas',
+  tool: 'Ferramentas',
+}
+
+export const DEFAULT_CATEGORY: DocumentCategory = 'document'
+
+export function isCategory(value: unknown): value is DocumentCategory {
+  return typeof value === 'string' && (CATEGORIES as string[]).includes(value)
+}
+
 export interface LibraryDocument {
   id: string
   name: string
+  category: DocumentCategory
   storage_path: string
   uploaded_at: string
   /** Set when the file is replaced: the app shows it as "Atualizado". */
@@ -115,4 +142,35 @@ export function sortDocuments(docs: LibraryDocument[]): LibraryDocument[] {
 export function forPatient(docs: LibraryDocument[], given: Set<string>): LibraryDocument[] {
   const sorted = sortDocuments(docs)
   return [...sorted.filter((d) => given.has(d.id)), ...sorted.filter((d) => !given.has(d.id))]
+}
+
+/** The library filter: every document, or one category. */
+export type CategoryFilter = DocumentCategory | 'all'
+
+export function filterByCategory<T extends Pick<LibraryDocument, 'category'>>(docs: T[], filter: CategoryFilter): T[] {
+  return filter === 'all' ? docs : docs.filter((d) => d.category === filter)
+}
+
+/** How many documents each filter shows. */
+export function countByCategory(docs: Pick<LibraryDocument, 'category'>[]): Record<CategoryFilter, number> {
+  const counts: Record<CategoryFilter, number> = { all: docs.length, document: 0, recipe: 0, tool: 0 }
+  for (const d of docs) counts[d.category] += 1
+  return counts
+}
+
+/** The documents in category order (support documents, recipes, tools), each group keeping the order it was given; empty groups left out. */
+export function groupByCategory<T extends Pick<LibraryDocument, 'category'>>(
+  docs: T[],
+): { category: DocumentCategory; title: string; docs: T[] }[] {
+  return CATEGORIES.map((category) => ({ category, title: CATEGORY_GROUP[category], docs: docs.filter((d) => d.category === category) })).filter(
+    (g) => g.docs.length > 0,
+  )
+}
+
+/** What changing a document's category does, said once it is done. */
+export function categoryChanged(doc: Pick<LibraryDocument, 'name' | 'patients'>, category: DocumentCategory): string {
+  const where = { document: 'nos documentos de apoio', recipe: 'nas receitas', tool: 'nas ferramentas' }[category]
+  const done = `"${doc.name}" é agora: ${CATEGORY_LABEL[category]}.`
+  if (doc.patients === 0) return done
+  return `${done} ${doc.patients === 1 ? 'A paciente que o tem vê-o' : `As ${doc.patients} pacientes que o têm veem-no`} ${where} da app.`
 }
