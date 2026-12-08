@@ -8,7 +8,8 @@ select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'v')
      -- consents and consent_requests have column privileges on purpose (INU-58): tested in consent_methods_test.sql.
-     and c.relname not in ('consents', 'consent_requests')
+     -- booking_requests too (INU-94): written only by server functions, tested in agenda_test.sql.
+     and c.relname not in ('consents', 'consent_requests', 'booking_requests')
      and not (has_table_privilege('authenticated', c.oid, 'select')
               and has_table_privilege('authenticated', c.oid, 'insert')
               and has_table_privilege('authenticated', c.oid, 'update')
@@ -36,7 +37,8 @@ select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and p.proname in ('is_professional', 'is_professional_account', 'has_second_step', 'my_patient_id',
-                       'owns_patient', 'plan_patient', 'version_patient', 'meal_patient', 'start_patient_session')
+                       'owns_patient', 'plan_patient', 'version_patient', 'meal_patient', 'start_patient_session',
+                       'my_professional_id')
      and not has_function_privilege('authenticated', p.oid, 'execute')),
   0, 'signed in: the access-rule helpers can run');
 
