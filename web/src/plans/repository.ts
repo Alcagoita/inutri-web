@@ -39,11 +39,14 @@ function check<T>(answer: { data: T | null; error: DbError | null }, doing: stri
   return answer.data as T
 }
 
-const FOOD_COLUMNS = 'id, name, source, kcal, protein_g, carbs_g, fat_g, fibre_g'
+const FOOD_COLUMNS = 'id, name, source, kcal, protein_g, carbs_g, fat_g, fibre_g, sugars_g, saturated_fat_g, calcium_mg'
 const PAGE = 1000 // Supabase returns at most 1000 rows per request.
 
-type FoodRow = Omit<PlanFood, 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g'> &
-  Record<'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g', number | string>
+type FoodRow = Pick<PlanFood, 'id' | 'name' | 'source'> &
+  Record<'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fibre_g', number | string> &
+  Record<'sugars_g' | 'saturated_fat_g' | 'calcium_mg', number | string | null>
+
+const maybe = (v: number | string | null) => (v === null ? null : Number(v))
 
 /** Supabase may send numeric columns as text. */
 function toFood(row: FoodRow): PlanFood {
@@ -54,6 +57,9 @@ function toFood(row: FoodRow): PlanFood {
     carbs_g: Number(row.carbs_g),
     fat_g: Number(row.fat_g),
     fibre_g: Number(row.fibre_g),
+    sugars_g: maybe(row.sugars_g),
+    saturated_fat_g: maybe(row.saturated_fat_g),
+    calcium_mg: maybe(row.calcium_mg),
   }
 }
 

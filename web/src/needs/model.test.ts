@@ -14,6 +14,8 @@ import {
   readNumber,
   readTargets,
   sortAssessments,
+  compareWithAssessment,
+  compareWithTarget,
   startingForm,
   startingTargets,
   targetsToForm,
@@ -216,5 +218,30 @@ describe('history', () => {
         (x) => x.id,
       ),
     ).toEqual(['3', '2', '1'])
+  })
+})
+
+// The plan against the last calculation (INU-85). Made-up numbers only.
+describe('the plan against its targets', () => {
+  it('says how far the plan is from the target, on whole numbers as shown', () => {
+    expect(compareWithTarget(1650, 1700)).toEqual({ value: 1650, target: 1700, difference: -50, gap: 'below', text: 'faltam 50' })
+    expect(compareWithTarget(1712.4, 1700)).toMatchObject({ difference: 12, gap: 'above', text: 'mais 12' })
+    // 1699.6 is shown as 1700: on target, never "faltam 0".
+    expect(compareWithTarget(1699.6, 1700)).toMatchObject({ difference: 0, gap: 'on', text: 'na meta' })
+    expect(compareWithTarget(0, 1700).text).toBe('faltam 1700')
+    expect(compareWithTarget(12500, 10000)).toMatchObject({ target: 10000, difference: 2500 })
+    expect(compareWithTarget(12500, 10000).text).toBe('mais 2500')
+  })
+
+  it('compares energy in kcal and the macronutrients in grams of the targets', () => {
+    const versus = compareWithAssessment(
+      { kcal: 1650, protein_g: 110.3, carbs_g: 180, fat_g: 57 },
+      { target_kcal: 1700, protein_pct: 25, carbs_pct: 45, fat_pct: 30 },
+    )
+    // 1700 kcal: protein 25 % → 106 g, carbs 45 % → 191 g, fat 30 % → 57 g.
+    expect(versus.kcal.text).toBe('faltam 50')
+    expect(versus.protein.text).toBe('mais 4')
+    expect(versus.carbs.text).toBe('faltam 11')
+    expect(versus.fat.text).toBe('na meta')
   })
 })

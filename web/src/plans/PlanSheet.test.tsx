@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { PlanSheet } from './PlanSheet'
 import type { Plan, PlanFood, PlanVersion, SheetMeal } from './model'
 import type { PlanRepository } from './repository'
+import type { Assessment } from '../needs/model'
+import type { NeedsRepository } from '../needs/repository'
 
 // Made-up patients, foods and plans only.
 const TODAY = '2026-12-03'
-const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10 }
-const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0 }
+const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10, sugars_g: 1, saturated_fat_g: 1.2, calcium_mg: 50 }
+const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0, sugars_g: 4, saturated_fat_g: null, calcium_mg: 120 }
 
 const gil = { id: 'pat3', name: 'Gil Matos', on_glp1: false, first_consult_date: '2026-11-30' }
 const ana = { id: 'pat1', name: 'Ana Martins', on_glp1: true, first_consult_date: '2026-11-01' }
@@ -36,6 +38,21 @@ const running: Plan = { id: 'p1', start_date: '2026-11-20', end_date: '2026-12-1
 const v1: PlanVersion = { id: 'v1', plan_id: 'p1', version: 1, status: 'published', note_to_patient: 'Beber água.', published_at: '2026-11-16T10:00:00Z' }
 const breakfast: SheetMeal = { key: 'm1', name: 'Pequeno-almoço', items: [{ key: 'i1', food: oats, grams: '40' }] }
 
+// A made-up calculation: 92,4 kg and 166 cm (IMC 33,5), target 1700 kcal at 25/45/30 % → 106 g, 191 g and 57 g.
+const calculation: Assessment = {
+  id: 'a1', assessed_on: '2026-12-01', created_at: '2026-12-01T10:00:00Z', weight_kg: 92.4, height_cm: 166, sex: 'female',
+  age_years: 42, waist_cm: null, activity_factor: 1.55, objective: 'lose', glp1: true, target_kcal: 1700, protein_pct: 25,
+  carbs_pct: 45, fat_pct: 30,
+}
+const needsRepository = (latest: Assessment | null): NeedsRepository => ({
+  load: async () => {
+    throw new Error('not used here')
+  },
+  latest: async () => latest,
+  save: async () => undefined,
+  remove: async () => undefined,
+})
+
 describe('PlanSheet', () => {
   it('builds a first plan by hand: meals, foods from the base, grams, and the sums follow', async () => {
     const user = userEvent.setup()
@@ -58,13 +75,15 @@ describe('PlanSheet', () => {
     await user.clear(grams)
     await user.type(grams, '40')
 
-    const total = within(screen.getByRole('table')).getByText('Total do dia').closest('tr')!
+    const total = screen.getByText('Total do dia', { selector: 'td' }).closest('tr')!
     expect(within(total).getByText('152')).toBeInTheDocument()
     expect(within(total).getByText('5,2')).toBeInTheDocument()
-    const day = within(screen.getByLabelText('Total do dia'))
-    expect(day.getByText('152 kcal')).toBeInTheDocument()
+    // The sums at the top of the sheet; without the calculations repository there are no targets.
+    const day = within(screen.getByRole('group', { name: 'Metas e total do dia' }))
+    expect(day.getByRole('cell', { name: '152 kcal' })).toBeInTheDocument()
     // 5.2 g × 4 / 152 kcal = 14 %
-    expect(day.getByText('14% da energia')).toBeInTheDocument()
+    expect(day.getByRole('cell', { name: '5,2 g · 14 %' })).toBeInTheDocument()
+    expect(day.queryByRole('columnheader', { name: 'Meta' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Plano' })).getByText(/Instituto Nacional de Saúde Doutor Ricardo Jorge/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Publicar na app' }))
@@ -138,5 +157,58 @@ describe('PlanSheet', () => {
     expect(paper).toHaveTextContent('3 de dezembro de 2026')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
     print.mockRestore()
+  })
+
+  it('shows the targets of the last calculation at the top of the sheet, next to the sums, as she edits', async () => {
+    const user = userEvent.setup()
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={ana} repository={repo} today={TODAY} needs={needsRepository(calculation)} />)
+
+    const block = await screen.findByRole('group', { name: 'Metas e total do dia' })
+    const top = within(block)
+    expect(top.getByText('Metas do plano · cálculo de 1 dez 2026')).toBeInTheDocument()
+    const row = (label: string) => within(top.getByRole('cell', { name: label }).closest('tr')!)
+    // 40 g of oats: 152 kcal, 5,2 g protein, 24 g carbs, 2,8 g fat.
+    expect(row('Energia').getByRole('cell', { name: '1700 kcal' })).toBeInTheDocument()
+    expect(row('Energia').getByText('faltam 1548')).toBeInTheDocument()
+    expect(row('Proteína').getByRole('cell', { name: '106 g · 25 %' })).toBeInTheDocument()
+    expect(row('Proteína').getByText('faltam 101')).toBeInTheDocument()
+    expect(row('Hidratos de carbono').getByRole('cell', { name: '191 g · 45 %' })).toBeInTheDocument()
+    expect(row('Gordura').getByRole('cell', { name: '57 g · 30 %' })).toBeInTheDocument()
+    // Only the targets: no BMI, ideal weight or adjusted weight here.
+    expect(block).not.toHaveTextContent(/IMC|Peso ideal|Peso ajustado/)
+    expect(top.getByRole('link', { name: 'Ver no separador Cálculos' })).toHaveAttribute('href', '#/pacientes/pat1/calculos')
+
+    const grams = screen.getByLabelText('Quantidade de Flocos de aveia em gramas')
+    await user.clear(grams)
+    await user.type(grams, '500')
+    // 500 g: 1900 kcal, 65 g protein, 300 g carbs, 35 g fat.
+    expect(row('Energia').getByText('mais 200')).toBeInTheDocument()
+    expect(row('Proteína').getByText('faltam 41')).toBeInTheDocument()
+    expect(row('Hidratos de carbono').getByText('mais 109')).toBeInTheDocument()
+    expect(row('Gordura').getByText('faltam 22')).toBeInTheDocument()
+    // Micronutrients: the day sums only. 500 g of oats: 50 g fibre, 5 g sugars, 6 g saturated fat, 250 mg calcium.
+    const micro = top
+    expect(micro.getByText('Fibra').nextSibling).toHaveTextContent('50,0 g')
+    expect(micro.getByText('Açúcares').nextSibling).toHaveTextContent('5,0 g')
+    expect(micro.getByText('Gordura saturada').nextSibling).toHaveTextContent('6,0 g')
+    expect(micro.getByText('Cálcio').nextSibling).toHaveTextContent('250,0 mg')
+
+    // Only for the professional: the printout (and so the PDF) never carries it.
+    const paper = document.querySelector('.plan-print') as HTMLElement
+    expect(paper).not.toHaveTextContent(/Metas|meta|faltam|Micronutrientes/)
+  })
+
+  it('without a calculation, says so and links to the Cálculos tab; a food without a value makes a sum incomplete', async () => {
+    const withYoghurt: SheetMeal = { ...breakfast, items: [...breakfast.items, { key: 'i2', food: yoghurt, grams: '125' }] }
+    const { repo } = fakeRepository([running], [v1], [withYoghurt])
+    render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null)} />)
+    const top = within(await screen.findByRole('group', { name: 'Metas e total do dia' }))
+    expect(top.getByText('Ainda não há cálculos para esta paciente.')).toBeInTheDocument()
+    expect(top.getByRole('link', { name: 'Abrir o separador Cálculos' })).toHaveAttribute('href', '#/pacientes/pat3/calculos')
+    expect(top.queryByRole('columnheader', { name: 'Meta' })).not.toBeInTheDocument()
+    // The yoghurt has no saturated fat value: the sum counts the oats only and says so.
+    expect(top.getByText('Gordura saturada').nextSibling).toHaveTextContent('0,5 g · sem valor em 1 alimento')
+    expect(top.getByText('Cálcio').nextSibling).toHaveTextContent('170,0 mg')
   })
 })

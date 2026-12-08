@@ -269,7 +269,14 @@ export function PatientPage({
         </>
       ) : tab === 'plano' ? (
         plans ? (
-          <PlanSheet patient={p} repository={plans} today={today} professional={professional} onSaved={() => void load()} />
+          <PlanSheet
+            patient={p}
+            repository={plans}
+            today={today}
+            professional={professional}
+            needs={needs}
+            onSaved={() => void load()}
+          />
         ) : (
           <section className="card" aria-label="Plano">
             <p className="muted">O plano não está disponível sem ligação ao servidor.</p>
@@ -283,12 +290,12 @@ export function PatientPage({
             <p className="muted">Os documentos não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
-      ) : tab === 'necessidades' ? (
+      ) : tab === 'calculos' ? (
         needs ? (
           <NeedsTab patient={p} repository={needs} today={today} />
         ) : (
-          <section className="card" aria-label="Necessidades">
-            <p className="muted">As necessidades não estão disponíveis sem ligação ao servidor.</p>
+          <section className="card" aria-label="Cálculos">
+            <p className="muted">Os cálculos não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
       ) : clinical ? (

@@ -372,3 +372,51 @@ export const whole = (n: number) => WHOLE.format(Math.round(n))
 export const factorLabel = (n: number) => UP_TO_THREE.format(n)
 /** "2,0–2,3 L" from ml. */
 export const litres = ([min, max]: [number, number]) => `${ONE.format(min / 1000)}–${ONE.format(max / 1000)} L`
+
+// ---------------------------------------------------------------------------
+// The plan against the last calculation (INU-85): only on the website, for the professional
+// ---------------------------------------------------------------------------
+
+export type Gap = 'below' | 'on' | 'above'
+
+export interface Comparison {
+  /** The plan's value and the target, whole numbers as shown. */
+  value: number
+  target: number
+  /** Plan minus target. */
+  difference: number
+  gap: Gap
+  /** "faltam 50", "mais 50" or "na meta". */
+  text: string
+}
+
+/** One value of the plan against its target, on whole numbers, as they are shown. */
+export function compareWithTarget(value: number, target: number): Comparison {
+  const v = Math.round(value)
+  const t = Math.round(target)
+  const difference = v - t
+  const gap: Gap = difference < 0 ? 'below' : difference > 0 ? 'above' : 'on'
+  const text = gap === 'below' ? `faltam ${whole(-difference)}` : gap === 'above' ? `mais ${whole(difference)}` : 'na meta'
+  return { value: v, target: t, difference, gap, text }
+}
+
+export interface PlanComparison {
+  kcal: Comparison
+  protein: Comparison
+  carbs: Comparison
+  fat: Comparison
+}
+
+/** The plan's day totals against the targets of a calculation: energy in kcal, macronutrients in grams. */
+export function compareWithAssessment(
+  day: { kcal: number; protein_g: number; carbs_g: number; fat_g: number },
+  a: Pick<Assessment, 'target_kcal' | 'protein_pct' | 'carbs_pct' | 'fat_pct'>,
+): PlanComparison {
+  const g = macroGrams({ kcal: a.target_kcal, protein: a.protein_pct, carbs: a.carbs_pct, fat: a.fat_pct })
+  return {
+    kcal: compareWithTarget(day.kcal, a.target_kcal),
+    protein: compareWithTarget(day.protein_g, g.protein),
+    carbs: compareWithTarget(day.carbs_g, g.carbs),
+    fat: compareWithTarget(day.fat_g, g.fat),
+  }
+}

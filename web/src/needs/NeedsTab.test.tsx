@@ -22,6 +22,7 @@ function fakeRepository(data: StartingData = start(), assessments: Assessment[] 
   let list = [...assessments]
   const repo: NeedsRepository = {
     load: async () => ({ ...data, assessments: list }),
+    latest: async () => list[0] ?? null,
     save: async (_id, a) => {
       saved.push(a)
       list = [...list, { ...a, id: `a${list.length + 1}`, created_at: '2026-12-05T10:00:00Z' }]
@@ -53,16 +54,17 @@ describe('NeedsTab', () => {
     expect(screen.getByLabelText('Idade (anos)')).toHaveValue('42')
     expect(screen.getByLabelText('Fator de atividade')).toHaveValue('1,55')
     expect(screen.getByText('Privada · nunca aparece na app')).toBeInTheDocument()
-    const results = within(screen.getByRole('region', { name: 'Resultados' }))
-    expect(results.getByText('92,4 kg · 166 cm')).toBeInTheDocument()
-    expect(results.getByText('42 anos · Feminino')).toBeInTheDocument()
-    expect(results.getByText('33,5 kg/m² · Obesidade I')).toBeInTheDocument()
-    expect(results.getByText('96,0 cm · Risco muito aumentado')).toBeInTheDocument()
-    expect(results.getByText(/^1\s?591 kcal\/dia$/)).toBeInTheDocument()
-    expect(results.getByText(/^2\s?465 kcal\/dia$/)).toBeInTheDocument()
-    expect(results.getByText('60,6 kg · intervalo saudável 51,0–68,6 kg')).toBeInTheDocument()
-    expect(results.getByText('68,6 kg · usado (IMC ≥ 30)')).toBeInTheDocument()
-    expect(results.getByText('2,1–2,4 L por dia')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cálculos · Ana Martins' })).toBeInTheDocument()
+    // Each calculation in its own card (INU-85).
+    const card = (name: string) => within(screen.getByRole('region', { name }))
+    expect(card('IMC').getByText('33,5 kg/m² · Obesidade I')).toBeInTheDocument()
+    expect(card('Perímetro da cintura').getByText('96,0 cm · Risco muito aumentado')).toBeInTheDocument()
+    expect(card('Peso ideal').getByText('60,6 kg · intervalo saudável 51,0–68,6 kg')).toBeInTheDocument()
+    expect(card('Peso ajustado').getByText('68,6 kg · usado (IMC ≥ 30)')).toBeInTheDocument()
+    const energy = card('Metabolismo basal e necessidades energéticas')
+    expect(energy.getByText(/^1\s?591 kcal\/dia$/)).toBeInTheDocument()
+    expect(energy.getByText(/^2\s?465 kcal\/dia$/)).toBeInTheDocument()
+    expect(card('Necessidades hídricas').getByText('2,1–2,4 L por dia')).toBeInTheDocument()
     // Weight loss, GLP-1: protein at its floor of 25 %.
     expect(screen.getByLabelText('Energia (kcal/dia)')).toHaveValue('1965')
     expect(screen.getByLabelText('Proteína (%)')).toHaveValue('25')

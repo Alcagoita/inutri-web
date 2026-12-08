@@ -5,6 +5,7 @@ import { PatientsError } from '../patients/repository'
 import {
   WEEKDAYS,
   currentPlan,
+  dayMicronutrients,
   dayTotals,
   feedbackDayLabel,
   formatValue,
@@ -32,6 +33,9 @@ import type { PlanRepository } from './repository'
 import { PlanPrint } from './PlanPrint'
 import { printPlan } from './print'
 import { shortDate } from '../patients/model'
+import type { Assessment } from '../needs/model'
+import type { NeedsRepository } from '../needs/repository'
+import { PlanTargets } from './PlanTargets'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -98,6 +102,7 @@ export function PlanSheet({
   today,
   onSaved,
   professional = null,
+  needs = null,
 }: {
   patient: { id: string; name: string; on_glp1: boolean; first_consult_date: string }
   repository: PlanRepository
@@ -106,6 +111,8 @@ export function PlanSheet({
   professional?: string | null
   /** Called after a save, so the page header shows the new dates. */
   onSaved?: () => void
+  /** The calculations: the targets of the last one sit at the top of the sheet, next to its sums (INU-85). */
+  needs?: NeedsRepository | null
 }) {
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [versions, setVersions] = useState<PlanVersion[]>([])
@@ -117,6 +124,9 @@ export function PlanSheet({
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
   const [confirmEnd, setConfirmEnd] = useState<{ publish: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  // undefined while loading or without the repository; null when there is no calculation yet.
+  const [assessment, setAssessment] = useState<Assessment | null | undefined>(undefined)
+  const [needsError, setNeedsError] = useState<string | null>(null)
 
   const open = useCallback(
     async (plan: Plan, all: PlanVersion[]) => {
@@ -154,6 +164,14 @@ export function PlanSheet({
       .then(setFoods)
       .catch((e) => setNotice({ text: message(e), error: true }))
   }, [load, repository])
+
+  useEffect(() => {
+    if (!needs) return
+    needs
+      .latest(patient.id)
+      .then(setAssessment)
+      .catch((e) => setNeedsError(message(e)))
+  }, [needs, patient.id])
 
   const planVersions = useMemo(() => versions.filter((v) => v.plan_id === planId), [versions, planId])
   const others = useMemo(() => (plans ?? []).filter((p) => p.id !== planId), [plans, planId])
@@ -285,6 +303,12 @@ export function PlanSheet({
         </div>
       )}
 
+      {needsError && (
+        <p className="foods-notice error" role="alert">
+          {needsError}
+        </p>
+      )}
+
       {!sheet ? (
         <div className="card">
           <p className="muted">{patient.name} ainda não tem plano.</p>
@@ -296,6 +320,8 @@ export function PlanSheet({
         </div>
       ) : (
         <>
+          {day && <PlanTargets patientId={patient.id} day={day} micro={dayMicronutrients(sheet.meals)} assessment={assessment} />}
+
           <div className="card plan-period">
             <h3>Período e terapêutica</h3>
             <div className="plan-fields">
@@ -346,28 +372,6 @@ export function PlanSheet({
               fim, a app deixa de o mostrar.
             </p>
           </div>
-
-          {day && (
-            <div className="summary" aria-label="Total do dia">
-              <article className="summary-card card">
-                <h3>Energia · total do dia</h3>
-                <p className="summary-value">{formatValue('kcal', day.kcal)} kcal</p>
-              </article>
-              {(
-                [
-                  ['Proteína', day.protein_g, day.protein_pct],
-                  ['Hidratos', day.carbs_g, day.carbs_pct],
-                  ['Gordura', day.fat_g, day.fat_pct],
-                ] as const
-              ).map(([label, grams, pct]) => (
-                <article key={label} className="summary-card card">
-                  <h3>{label} · total do dia</h3>
-                  <p className="summary-value">{formatValue('protein_g', grams)} g</p>
-                  <p className="muted small">{pct === null ? '—' : `${pct}% da energia`}</p>
-                </article>
-              ))}
-            </div>
-          )}
 
           <div className="card">
             <div className="plan-head">

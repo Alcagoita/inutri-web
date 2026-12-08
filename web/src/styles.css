@@ -454,7 +454,7 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .data-request { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .data-request p { margin: 4px 0 0; }
 
-/* Necessidades nutricionais (INU-78) */
+/* Cálculos (INU-78; one card per calculation since INU-85) */
 .needs-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; margin: 0; }
 .needs-results div { display: flex; flex-direction: column; gap: 2px; }
 .needs-results dt { font-size: 13px; font-weight: 600; color: #5e574f; }
@@ -462,3 +462,17 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .needs-macros { width: 100%; border-collapse: collapse; font-size: 14px; }
 .needs-macros th, .needs-macros td { text-align: left; padding: 8px 6px; border-top: 1px solid #efe9de; }
 .needs-macros th { font-weight: 600; color: #5e574f; }
+
+/* The Cálculos tab, one card per calculation; the targets at the top of the plan sheet (INU-85). Never red. */
+.needs-results-area { display: flex; flex-direction: column; gap: 10px; }
+.needs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.needs-card { gap: 6px; }
+.needs-card h4 { margin: 0; font-size: 13px; font-weight: 600; color: #5e574f; }
+.needs-card p { margin: 0; color: var(--seed); }
+.plan-targets summary { cursor: pointer; }
+.plan-targets summary h3 { display: inline; }
+.plan-targets[open] summary { margin-bottom: 12px; }
+.plan-targets h4 { margin: 14px 0 8px; font-size: 14px; color: var(--rind); }
+.plan-gap { margin: 0; padding: 2px 8px; white-space: nowrap; border-radius: 99px; color: var(--seed); font-variant-numeric: tabular-nums; }
+.gap-on { background: var(--light-green); color: var(--rind); }
+.gap-below, .gap-above { background: #fdf1d8; border: 1px solid var(--honey); }

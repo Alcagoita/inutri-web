@@ -20,12 +20,13 @@ import {
   type PlanVersion,
   type Sheet,
   type SheetMeal,
+  dayMicronutrients,
 } from './model'
 
 // Made-up foods and plans only.
 const TODAY = '2026-12-03'
-const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10 }
-const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0 }
+const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10, sugars_g: 1, saturated_fat_g: 1.2, calcium_mg: 50 }
+const yoghurt: PlanFood = { id: 'f2', name: 'Iogurte natural', source: 'manual', kcal: 60, protein_g: 10, carbs_g: 4, fat_g: 0, fibre_g: 0, sugars_g: 4, saturated_fat_g: null, calcium_mg: 120 }
 
 const breakfast = (): SheetMeal => ({
   key: 'm1',
@@ -184,5 +185,23 @@ describe('feedbackDayLabel', () => {
     expect(feedbackDayLabel('2026-11-01', TODAY)).toBe(
       'O feedback semanal abre de 7 em 7 dias a contar da primeira consulta (segunda-feira).',
     )
+  })
+})
+
+describe('micronutrients of the day (INU-85)', () => {
+  it('adds the known values and counts the foods without one, never as 0', () => {
+    // 40 g oats (fibre 10, sugars 1, saturated 1,2, calcium 50 per 100 g) + 125 g yoghurt (sugars 4, saturated unknown, calcium 120).
+    expect(dayMicronutrients([breakfast()])).toEqual({
+      fibre_g: { value: 4, unknown: 0 },
+      sugars_g: { value: 5.4, unknown: 0 },
+      saturated_fat_g: { value: 0.5, unknown: 1 },
+      calcium_mg: { value: 170, unknown: 0 },
+    })
+  })
+
+  it('a line without valid grams counts 0; no meals, all 0', () => {
+    const meal: SheetMeal = { key: 'm', name: 'Lanche', items: [{ key: 'i', food: oats, grams: '' }] }
+    expect(dayMicronutrients([meal]).calcium_mg).toEqual({ value: 0, unknown: 0 })
+    expect(dayMicronutrients([]).fibre_g).toEqual({ value: 0, unknown: 0 })
   })
 })

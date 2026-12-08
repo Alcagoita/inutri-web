@@ -4,12 +4,14 @@ import type { Sex } from '../clinical/model'
 import type { Assessment, NewAssessment, StartingData } from './model'
 
 /**
- * The "Necessidades" tab (INU-78). The access rules allow it only to the patient's professional, with the login's
+ * The "Cálculos" tab (INU-78; "Necessidades" until INU-85). The access rules allow it only to the patient's professional, with the login's
  * second step, for every app status; the patient never reads or writes a calculation (INU-77).
  */
 export interface NeedsRepository {
   /** What the form starts from, and the saved calculations. */
   load(patientId: string): Promise<StartingData & { assessments: Assessment[] }>
+  /** The last calculation saved, for the top of the plan sheet (INU-85); null without one. */
+  latest(patientId: string): Promise<Assessment | null>
   save(patientId: string, assessment: NewAssessment): Promise<void>
   /** Only to delete a calculation saved by mistake: a saved calculation is never changed. */
   remove(id: string): Promise<void>
@@ -31,10 +33,20 @@ function check<T>(answer: { data: T | null; error: DbError | null }, doing: stri
 
 const NUMERIC = ['weight_kg', 'height_cm', 'waist_cm', 'activity_factor', 'protein_pct', 'carbs_pct', 'fat_pct'] as const
 
+const COLUMNS =
+  'id, assessed_on, weight_kg, height_cm, sex, age_years, waist_cm, activity_factor, objective, glp1, target_kcal, protein_pct, carbs_pct, fat_pct, created_at'
+
+/** Supabase may send numeric columns as text. */
+function toAssessment(a: Record<string, unknown>): Assessment {
+  const out: Record<string, unknown> = { ...a }
+  for (const key of NUMERIC) out[key] = a[key] === null ? null : Number(a[key])
+  return out as unknown as Assessment
+}
+
 export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
   return {
     async load(patientId) {
-      const doing = 'carregar as necessidades nutricionais'
+      const doing = 'carregar os cálculos'
       const [record, patient, measures, assessments] = await Promise.all([
         db.from('clinical_records').select('birth_date, height_cm, sex').eq('patient_id', patientId).maybeSingle(),
         db.from('patients').select('activity_level, on_glp1').eq('id', patientId).single(),
@@ -48,9 +60,7 @@ export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
           .order('measured_on', { ascending: false }),
         db
           .from('nutrition_assessments')
-          .select(
-            'id, assessed_on, weight_kg, height_cm, sex, age_years, waist_cm, activity_factor, objective, glp1, target_kcal, protein_pct, carbs_pct, fat_pct, created_at',
-          )
+          .select(COLUMNS)
           .eq('patient_id', patientId)
           .order('assessed_on', { ascending: false }),
       ])
@@ -64,12 +74,7 @@ export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
         const found = m.find((x) => x.kind === kind)
         return found ? { value: found.value, measured_on: found.measured_on } : null
       }
-      // Supabase may send numeric columns as text.
-      const list = (check(assessments, doing) as Record<string, unknown>[]).map((a) => {
-        const out: Record<string, unknown> = { ...a }
-        for (const key of NUMERIC) out[key] = a[key] === null ? null : Number(a[key])
-        return out as unknown as Assessment
-      })
+      const list = (check(assessments, doing) as Record<string, unknown>[]).map(toAssessment)
       return {
         record: r ? { ...r, height_cm: r.height_cm === null ? null : Number(r.height_cm) } : null,
         activity_level: p.activity_level,
@@ -78,6 +83,21 @@ export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
         waist: last('waist'),
         assessments: list,
       }
+    },
+
+    async latest(patientId) {
+      const found = check(
+        await db
+          .from('nutrition_assessments')
+          .select(COLUMNS)
+          .eq('patient_id', patientId)
+          .order('assessed_on', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        'carregar o último cálculo',
+      ) as Record<string, unknown> | null
+      return found ? toAssessment(found) : null
     },
 
     async save(patientId, assessment) {
