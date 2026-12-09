@@ -151,7 +151,9 @@ describe('PlanSheet', () => {
     const paper = document.querySelector('.plan-print') as HTMLElement
     expect(paper).toHaveTextContent('Plano alimentar de Ana Martins')
     expect(paper).toHaveTextContent('Plano de 20 nov a 17 dez 2026')
-    expect(paper).toHaveTextContent('Flocos de aveia40 g')
+    // The paper shows the patient plan (INU-82): the text with the quantity first and the meal's totals, not the calculations.
+    expect(paper).toHaveTextContent('40 g de flocos de aveia')
+    expect(paper).toHaveTextContent('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')
     expect(paper).toHaveTextContent('Beber água.')
     expect(paper).toHaveTextContent('Dra. Teste Exemplo')
     expect(paper).toHaveTextContent('3 de dezembro de 2026')
@@ -210,5 +212,43 @@ describe('PlanSheet', () => {
     // The yoghurt has no saturated fat value: the sum counts the oats only and says so.
     expect(top.getByText('Gordura saturada').nextSibling).toHaveTextContent('0,5 g · sem valor em 1 alimento')
     expect(top.getByText('Cálcio').nextSibling).toHaveTextContent('170,0 mg')
+  })
+
+  it('has the patient plan next to the calculations: time, text from the calculations, editing, refreshing and values (INU-82)', async () => {
+    const user = userEvent.setup()
+    const { repo, saved } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={ana} repository={repo} today={TODAY} />)
+
+    const window = within(await screen.findByRole('region', { name: 'Plano da paciente' }))
+    const text = window.getByLabelText('Texto de Pequeno-almoço para a paciente')
+    expect(text).toHaveValue('40 g de flocos de aveia')
+    expect(window.getByText('Acompanha os cálculos.')).toBeInTheDocument()
+    expect(window.getByText('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')).toBeInTheDocument()
+
+    // While she has not edited it, the text follows the calculations.
+    const grams = screen.getByLabelText('Quantidade de Flocos de aveia em gramas')
+    await user.clear(grams)
+    await user.type(grams, '50')
+    expect(text).toHaveValue('50 g de flocos de aveia')
+
+    // Once edited, it stays.
+    await user.clear(text)
+    await user.type(text, 'Papas de aveia com canela')
+    await user.clear(grams)
+    await user.type(grams, '60')
+    expect(text).toHaveValue('Papas de aveia com canela')
+    expect(window.getByText('Texto editado: os cálculos já não o mudam.')).toBeInTheDocument()
+
+    // "Atualizar a partir dos cálculos" brings the generated text back.
+    await user.click(window.getByRole('button', { name: 'Atualizar a partir dos cálculos' }))
+    expect(text).toHaveValue('60 g de flocos de aveia')
+
+    await user.type(window.getByLabelText('Hora de Pequeno-almoço'), '08:30')
+    await user.click(window.getByRole('checkbox', { name: 'Mostrar valores nutricionais à paciente' }))
+    expect(window.queryByText(/kcal · proteína/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Publicar na app' }))
+    expect(saved[0].publish).toBe(true)
+    expect(saved[0].sheet.meals[0]).toMatchObject({ time: '08:30', patient_text: null, show_nutrition: false })
   })
 })

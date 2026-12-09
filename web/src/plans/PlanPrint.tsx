@@ -26,17 +26,16 @@ export function PlanPrint({ plan }: { plan: PrintPlan }) {
       ) : (
         plan.meals.map((m) => (
           <section key={m.key} className="print-meal">
-            <h2>{m.name}</h2>
-            <table>
-              <tbody>
-                {m.lines.map((l) => (
-                  <tr key={l.key}>
-                    <td>{l.food}</td>
-                    <td className="num">{l.grams}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <h2>
+              {m.name}
+              {m.time && <span className="print-time"> · {m.time}</span>}
+            </h2>
+            <ul>
+              {m.lines.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+            {m.values && <p className="print-values">{m.values}</p>}
           </section>
         ))
       )}

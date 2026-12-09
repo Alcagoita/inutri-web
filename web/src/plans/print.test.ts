@@ -20,7 +20,7 @@ const sheet = (over: Partial<Sheet> = {}): Sheet => ({
 })
 
 describe('printPlan', () => {
-  it('has the patient, the period, meals with foods in grams, the note, the professional and the date', () => {
+  it('has the patient, the period, the patient plan per meal, the note, the professional and the date', () => {
     expect(printPlan(sheet(), { name: 'Eva Lopes' }, 'Dra. Teste Exemplo', '2026-12-04')).toEqual({
       title: 'Plano alimentar de Eva Lopes',
       patient: 'Eva Lopes',
@@ -29,17 +29,38 @@ describe('printPlan', () => {
         {
           key: 'm1',
           name: 'Pequeno-almoço',
-          lines: [
-            { key: 'i1', food: 'Flocos de aveia', grams: '40 g' },
-            { key: 'i2', food: 'Iogurte natural', grams: '125,5 g' },
-          ],
+          time: '',
+          lines: ['40 g de flocos de aveia', '125,5 g de iogurte natural'],
+          values: '227 kcal · proteína 17,8 g · hidratos 29,0 g · gordura 2,8 g',
         },
+        // The patient plan: a meal whose foods have no grams yet still has no text, and is left out.
       ],
       note: 'Beber água ao longo do dia.',
       professional: 'Dra. Teste Exemplo',
       date: '4 de dezembro de 2026',
       source: INSA_SOURCE,
     })
+  })
+
+  it('prints the time, the edited text, and the values only when she shows them (INU-82)', () => {
+    const p = printPlan(
+      sheet({
+        meals: [
+          { key: 'm1', name: 'Almoço', time: '13:30', patient_text: 'Sopa de legumes\n\n  Um prato de peixe  ', show_nutrition: false, items: [{ key: 'i', food: oats, grams: '40' }] },
+          { key: 'm2', name: 'Ceia', time: '22:00', items: [{ key: 'j', food: yoghurt, grams: '125' }] },
+        ],
+      }),
+      { name: 'Eva' },
+      null,
+      '2026-12-04',
+    )
+    expect(p.meals).toEqual([
+      { key: 'm1', name: 'Almoço', time: '13h30', lines: ['Sopa de legumes', 'Um prato de peixe'], values: null },
+      { key: 'm2', name: 'Ceia', time: '22h', lines: ['125 g de iogurte natural'], values: '75 kcal · proteína 12,5 g · hidratos 5,0 g · gordura 0,0 g' },
+    ])
+    // The INSA food is only in the meal whose values are hidden: no source line.
+    expect(p.source).toBeNull()
+    expect(JSON.stringify(p)).not.toMatch(/380|Flocos/)
   })
 
   it('leaves out lines without grams and meals left empty or unnamed', () => {
