@@ -14,6 +14,7 @@ import { NewReportsCounter, ReportsPage } from './reports/ReportsPage'
 import { supabaseReportsRepository } from './reports/repository'
 import { supabaseClinicalRepository } from './clinical/repository'
 import { supabaseNeedsRepository } from './needs/repository'
+import { supabaseConsultRepository } from './consults/repository'
 import { supabaseMeasureRepository } from './measures/repository'
 import { supabasePlanRepository } from './plans/repository'
 import { LibraryPage } from './documents/LibraryPage'
@@ -36,12 +37,12 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, needs, reports, consent, consentLink, dataRequests } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
       return {
         api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
-        clinical: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null,
+        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null,
       }
     const client = supabase(config)
     return {
@@ -51,6 +52,7 @@ export function Routes() {
       patient: supabasePatientRepository(client),
       reports: supabaseReportsRepository(client),
       clinical: supabaseClinicalRepository(client),
+      consults: supabaseConsultRepository(client),
       needs: supabaseNeedsRepository(client),
       measures: supabaseMeasureRepository(client),
       plans: supabasePlanRepository(client),
@@ -93,7 +95,7 @@ export function Routes() {
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consults={consults} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
           ) : (
             <PatientsPage repository={patients} />
           )}

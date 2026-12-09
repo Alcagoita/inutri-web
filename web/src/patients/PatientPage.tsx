@@ -15,6 +15,8 @@ import type { PlanRepository } from '../plans/repository'
 import { PatientDocuments } from '../documents/PatientDocuments'
 import type { DocumentRepository } from '../documents/repository'
 import { NeedsTab } from '../needs/NeedsTab'
+import { ConsultsTab } from '../consults/ConsultsTab'
+import type { ConsultRepository } from '../consults/repository'
 import type { NeedsRepository } from '../needs/repository'
 import {
   TABS,
@@ -32,12 +34,13 @@ function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
 }
 
-/** A patient's page (INU-8): header, consult dates, the four tabs and the summary. Works for every app status. */
+/** A patient's page (INU-8): header, consult dates, the tabs and the summary. Works for every app status. */
 export function PatientPage({
   id,
   tab,
   repository,
   clinical = null,
+  consults = null,
   measures = null,
   plans = null,
   documents = null,
@@ -52,6 +55,8 @@ export function PatientPage({
   repository: PatientRepository | null
   /** The private clinical record (INU-11). */
   clinical?: ClinicalRepository | null
+  /** Consult notes, goals and their review (INU-91). */
+  consults?: ConsultRepository | null
   /** Measurements and doses (INU-13). */
   measures?: MeasureRepository | null
   /** The plan sheet's data (INU-10). */
@@ -288,6 +293,14 @@ export function PatientPage({
         ) : (
           <section className="card" aria-label="Documentos">
             <p className="muted">Os documentos não estão disponíveis sem ligação ao servidor.</p>
+          </section>
+        )
+      ) : tab === 'consultas' ? (
+        consults ? (
+          <ConsultsTab patient={p} repository={consults} today={today} />
+        ) : (
+          <section className="card" aria-label="Consultas">
+            <p className="muted">As consultas não estão disponíveis sem ligação ao servidor.</p>
           </section>
         )
       ) : tab === 'calculos' ? (

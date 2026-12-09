@@ -1,8 +1,6 @@
 // The private clinical record (INU-11): pure rules, so they can be tested without a server. Made-up data only in tests.
 // Health data (GDPR special category): only the patient's professional sees it, it stays on the EU server, and it
 // never reaches the app. Works for every app status, "Sem app" included (INU-48).
-import { shortDate } from '../patients/model'
-
 /** Used only by the nutrition-needs formulas and the waist risk (INU-76). */
 export type Sex = 'female' | 'male'
 
@@ -23,13 +21,6 @@ export interface ClinicalRecord {
   habits: string | null
   weight_history: string | null
   goals: string | null
-}
-
-export interface ClinicalNote {
-  id: string
-  consult_date: string
-  text: string
-  created_at: string
 }
 
 export interface ClinicalAttachment {
@@ -130,34 +121,6 @@ export function age(birthDate: string | null, today: string): number | null {
   const [y, m, d] = birthDate.split('-').map(Number)
   const [ty, tm, td] = today.split('-').map(Number)
   return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0)
-}
-
-// ---------------------------------------------------------------------------
-// Consult notes
-// ---------------------------------------------------------------------------
-
-/** Newest first; on the same day, the last written first. */
-export function sortNotes(notes: ClinicalNote[]): ClinicalNote[] {
-  return [...notes].sort((a, b) => b.consult_date.localeCompare(a.consult_date) || b.created_at.localeCompare(a.created_at))
-}
-
-/** The first note comes with the date of her first consult; later ones with today. */
-export function noteDefaultDate(notes: ClinicalNote[], firstConsult: string, today: string): string {
-  return notes.length === 0 ? firstConsult : today
-}
-
-/** "16 nov 2026", or "1 set 2026 · primeira consulta". */
-export function noteLabel(note: Pick<ClinicalNote, 'consult_date'>, firstConsult: string): string {
-  const day = shortDate(note.consult_date, true)
-  return note.consult_date === firstConsult ? `${day} · primeira consulta` : day
-}
-
-export function validateNote(date: string, text: string, today: string): Partial<Record<'date' | 'text', string>> {
-  const errors: Partial<Record<'date' | 'text', string>> = {}
-  if (!DATE.test(date)) errors.date = 'Escreva a data da consulta.'
-  else if (date > today) errors.date = 'A data não pode ser depois de hoje.'
-  if (!text.trim()) errors.text = 'Escreva a nota.'
-  return errors
 }
 
 // ---------------------------------------------------------------------------

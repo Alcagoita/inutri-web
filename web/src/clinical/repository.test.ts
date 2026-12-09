@@ -37,16 +37,14 @@ const record: ClinicalRecord = {
 }
 
 describe('supabaseClinicalRepository', () => {
-  it('loads the record, notes and attachments of one patient, height as a number', async () => {
+  it('loads the record and attachments of one patient, height as a number', async () => {
     const { db, calls } = fakeDb({
       clinical_records: { data: { ...record, height_cm: '166.0' } },
-      clinical_notes: { data: [{ id: 'n1', consult_date: '2026-09-01', text: 'x', created_at: '2026-09-01T10:00:00Z' }] },
       clinical_attachments: { data: [] },
     })
     const out = await supabaseClinicalRepository(db).load('pat-1')
     expect(out.record?.height_cm).toBe(166)
-    expect(out.notes).toHaveLength(1)
-    for (const t of ['clinical_records', 'clinical_notes', 'clinical_attachments'])
+    for (const t of ['clinical_records', 'clinical_attachments'])
       expect(calls).toContainEqual({ table: t, op: 'eq', args: ['patient_id', 'pat-1'] })
   })
 
@@ -66,16 +64,6 @@ describe('supabaseClinicalRepository', () => {
     })
   })
 
-  it('adds, changes and deletes notes', async () => {
-    const { db, calls } = fakeDb()
-    const repo = supabaseClinicalRepository(db)
-    await repo.addNote('pat-1', '2026-09-01', ' Avaliação inicial ')
-    await repo.updateNote('n1', '2026-09-02', 'Mudada')
-    await repo.removeNote('n1')
-    expect(calls).toContainEqual({ table: 'clinical_notes', op: 'insert', args: [{ patient_id: 'pat-1', consult_date: '2026-09-01', text: 'Avaliação inicial' }] })
-    expect(calls).toContainEqual({ table: 'clinical_notes', op: 'update', args: [{ consult_date: '2026-09-02', text: 'Mudada' }] })
-    expect(calls.some((c) => c.table === 'clinical_notes' && c.op === 'delete')).toBe(true)
-  })
 
   it('attaches a file in the patient’s folder of the private bucket, then its row', async () => {
     const { db, calls } = fakeDb()
