@@ -25,6 +25,8 @@ import { supabaseConsentLinkRepository, supabaseConsentRepository } from './cons
 import { PrivacyFooter, PrivacyPage } from './privacy/PrivacyPage'
 import { PRIVACY_HREF } from './privacy/policy'
 import { supabaseDataRequestsRepository } from './privacy/repository'
+import { ProfilePage } from './profile/ProfilePage'
+import { supabaseProfileRepository } from './profile/repository'
 
 /** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59) and the privacy policy (INU-22). */
 export function Routes() {
@@ -37,12 +39,12 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests, profile } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
       return {
         api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
-        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null,
+        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, profile: null,
       }
     const client = supabase(config)
     return {
@@ -60,6 +62,7 @@ export function Routes() {
       consent: supabaseConsentRepository(client),
       consentLink: supabaseConsentLinkRepository(client),
       dataRequests: supabaseDataRequestsRepository(client),
+      profile: supabaseProfileRepository(client),
     }
   }, [])
 
@@ -67,7 +70,15 @@ export function Routes() {
   const countReports = useCallback((n: number) => setNewReports(n), [])
 
   const section =
-    hash === '#/alimentos' ? 'alimentos' : hash === '#/documentos' ? 'documentos' : hash === '#/reports' ? 'reports' : 'pacientes'
+    hash === '#/alimentos'
+      ? 'alimentos'
+      : hash === '#/documentos'
+        ? 'documentos'
+        : hash === '#/reports'
+          ? 'reports'
+          : hash === '#/perfil'
+            ? 'perfil'
+            : 'pacientes'
   const open = readPatientRoute(hash)
 
   // The consent page is the one page without login: a patient opens it from the email's link (INU-59).
@@ -92,6 +103,8 @@ export function Routes() {
             <FoodsPage repository={foods} />
           ) : section === 'documentos' ? (
             <LibraryPage repository={documents} />
+          ) : section === 'perfil' ? (
+            <ProfilePage repository={profile} />
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : open ? (

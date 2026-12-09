@@ -97,16 +97,27 @@ export function supabasePlanRepository(db: SupabaseClient): PlanRepository {
       const meals = check(
         await db
           .from('plan_meals')
-          .select(`id, name, position, plan_items(id, grams, foods(${FOOD_COLUMNS}))`)
+          .select(`id, name, position, time, patient_text, show_nutrition, plan_items(id, grams, foods(${FOOD_COLUMNS}))`)
           .eq('plan_version_id', versionId)
           .order('position'),
         doing,
-      ) as unknown as { id: string; name: string; plan_items: { id: string; grams: number | string; foods: FoodRow }[] }[]
+      ) as unknown as {
+        id: string
+        name: string
+        time: string | null
+        patient_text: string | null
+        show_nutrition: boolean | null
+        plan_items: { id: string; grams: number | string; foods: FoodRow }[]
+      }[]
       return {
         note: version.note_to_patient ?? '',
         meals: meals.map((m) => ({
           key: newKey(),
           name: m.name,
+          // PostgreSQL sends "08:00:00"; the sheet keeps "08:00".
+          time: m.time ? m.time.slice(0, 5) : '',
+          patient_text: m.patient_text,
+          show_nutrition: m.show_nutrition ?? true,
           items: m.plan_items.map((i) => ({
             key: newKey(),
             food: toFood(i.foods),
@@ -167,7 +178,16 @@ export function supabasePlanRepository(db: SupabaseClient): PlanRepository {
         const meals = check(
           await db
             .from('plan_meals')
-            .insert(sheet.meals.map((m, position) => ({ plan_version_id: versionId, name: m.name.trim(), position })))
+            .insert(
+              sheet.meals.map((m, position) => ({
+                plan_version_id: versionId,
+                name: m.name.trim(),
+                position,
+                time: m.time || null,
+                patient_text: m.patient_text ?? null,
+                show_nutrition: m.show_nutrition ?? true,
+              })),
+            )
             .select('id, position'),
           doing,
         ) as { id: string; position: number }[]
