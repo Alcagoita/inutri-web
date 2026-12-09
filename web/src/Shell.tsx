@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 
-export type Section = 'pacientes' | 'alimentos' | 'documentos' | 'reports' | 'perfil'
+export type Section = 'agenda' | 'pacientes' | 'alimentos' | 'documentos' | 'reports' | 'perfil'
 
 const SECTIONS: { id: Section; label: string; href: string }[] = [
-  { id: 'pacientes', label: 'Pacientes', href: '#/' },
+  // The agenda is the home page (INU-93); the patient list stays in the menu.
+  { id: 'agenda', label: 'Agenda', href: '#/' },
+  { id: 'pacientes', label: 'Pacientes', href: '#/pacientes' },
   { id: 'alimentos', label: 'Alimentos', href: '#/alimentos' },
   { id: 'documentos', label: 'Documentos', href: '#/documentos' },
   { id: 'reports', label: 'Reports', href: '#/reports' },

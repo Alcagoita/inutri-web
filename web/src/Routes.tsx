@@ -6,7 +6,7 @@ import { PatientPage } from './patients/PatientPage'
 import { PatientsPage } from './patients/PatientsPage'
 import { supabasePatientRepository } from './patients/patientRepository'
 import { supabasePatientsRepository } from './patients/repository'
-import { Shell } from './Shell'
+import { Shell, type Section } from './Shell'
 import { supabaseFoodsRepository } from './foods/repository'
 import { readServerConfig, supabase } from './server'
 import { readPatientRoute } from './patients/summary'
@@ -25,6 +25,9 @@ import { supabaseConsentLinkRepository, supabaseConsentRepository } from './cons
 import { PrivacyFooter, PrivacyPage } from './privacy/PrivacyPage'
 import { PRIVACY_HREF } from './privacy/policy'
 import { supabaseDataRequestsRepository } from './privacy/repository'
+import { AgendaPage, SETTINGS_HREF } from './agenda/AgendaPage'
+import { AgendaSettings } from './agenda/AgendaSettings'
+import { supabaseAgendaRepository } from './agenda/repository'
 import { ProfilePage } from './profile/ProfilePage'
 import { supabaseProfileRepository } from './profile/repository'
 
@@ -39,12 +42,12 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests, profile } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests, agenda, profile } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
       return {
         api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
-        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, profile: null,
+        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, agenda: null, profile: null,
       }
     const client = supabase(config)
     return {
@@ -62,6 +65,7 @@ export function Routes() {
       consent: supabaseConsentRepository(client),
       consentLink: supabaseConsentLinkRepository(client),
       dataRequests: supabaseDataRequestsRepository(client),
+      agenda: supabaseAgendaRepository(client),
       profile: supabaseProfileRepository(client),
     }
   }, [])
@@ -69,17 +73,8 @@ export function Routes() {
   const [newReports, setNewReports] = useState(0)
   const countReports = useCallback((n: number) => setNewReports(n), [])
 
-  const section =
-    hash === '#/alimentos'
-      ? 'alimentos'
-      : hash === '#/documentos'
-        ? 'documentos'
-        : hash === '#/reports'
-          ? 'reports'
-          : hash === '#/perfil'
-            ? 'perfil'
-            : 'pacientes'
   const open = readPatientRoute(hash)
+  const section = readSection(hash, open !== null)
 
   // The consent page is the one page without login: a patient opens it from the email's link (INU-59).
   const consentToken = readConsentRoute(hash)
@@ -107,6 +102,8 @@ export function Routes() {
             <ProfilePage repository={profile} />
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
+          ) : section === 'agenda' ? (
+            hash === SETTINGS_HREF ? <AgendaSettings repository={agenda} /> : <AgendaPage repository={agenda} />
           ) : open ? (
             <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consults={consults} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
           ) : (
@@ -118,4 +115,14 @@ export function Routes() {
     <PrivacyFooter />
     </>
   )
+}
+
+/** The section of an address: the agenda is the home page (INU-95); patient pages belong to "Pacientes". */
+export function readSection(hash: string, patientPage: boolean): Section {
+  if (hash === '#/alimentos') return 'alimentos'
+  if (hash === '#/documentos') return 'documentos'
+  if (hash === '#/reports') return 'reports'
+  if (hash === '#/perfil') return 'perfil'
+  if (hash.startsWith('#/pacientes') || patientPage) return 'pacientes'
+  return 'agenda'
 }

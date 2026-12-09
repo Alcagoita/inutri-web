@@ -168,6 +168,6 @@ describe('patient page', () => {
   it('says when the patient is not hers', async () => {
     render(<PatientPage id="x" tab="resumo" repository={fakeRepository(null).repo} today={TODAY} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Não encontrámos esta paciente entre as suas.')
-    expect(screen.getByRole('link', { name: '← Pacientes' })).toHaveAttribute('href', '#/')
+    expect(screen.getByRole('link', { name: '← Pacientes' })).toHaveAttribute('href', '#/pacientes')
   })
 })

@@ -141,7 +141,7 @@ export function PatientPage({
   }
 
   const back = (
-    <a className="back" href="#/">
+    <a className="back" href="#/pacientes">
       ← Pacientes
     </a>
   )

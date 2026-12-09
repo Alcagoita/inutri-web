@@ -513,6 +513,32 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .gap-on { background: var(--light-green); color: var(--rind); }
 .gap-below, .gap-above { background: #fdf1d8; border: 1px solid var(--honey); }
 
+/* Agenda (INU-95): the home page, by day or by week */
+.agenda { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
+.agenda h1 { margin: 0; color: var(--rind); }
+.agenda .section-head .form-actions { align-items: center; }
+.agenda-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; align-items: start; }
+.agenda-fields .form-actions, .agenda-fields fieldset { grid-column: 1 / -1; }
+.agenda-fields input, .agenda-fields select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; color: var(--seed); min-width: 0; }
+.agenda-day .appointments { max-width: 760px; }
+.agenda-week { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 12px; overflow-x: auto; }
+.agenda-column { display: flex; flex-direction: column; gap: 8px; }
+.agenda-column h2 { margin: 0; font-size: 14px; text-transform: capitalize; }
+.agenda-column h2 .link { padding: 0; text-decoration: none; color: var(--seed); }
+.agenda-today .link { color: var(--rind); text-decoration: underline; }
+.appointments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.appointment { background: #fff; border: 1px solid var(--card-line); border-left: 4px solid var(--rind); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.appointment p { margin: 0; }
+.appointment-time { font-weight: 700; color: var(--rind); font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: center; }
+.appointment-who { font-weight: 600; }
+.appointment .form-actions { gap: 4px 10px; }
+.appointment .link { padding: 2px 0; }
+.agenda-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
+.settings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.settings-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #efe9de; overflow-wrap: anywhere; }
+.settings-list .pill { margin-left: 8px; }
+@media (max-width: 520px) { .agenda { padding-left: 16px; padding-right: 16px; } }
+
 /* Perfil (INU-82) */
 .profile-form { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
 .profile-form p { margin: 0; }
