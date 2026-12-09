@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type Section = 'pacientes' | 'alimentos' | 'documentos' | 'reports'
+export type Section = 'pacientes' | 'alimentos' | 'documentos' | 'reports' | 'perfil'
 
 const SECTIONS: { id: Section; label: string; href: string }[] = [
   { id: 'pacientes', label: 'Pacientes', href: '#/' },
@@ -43,7 +43,11 @@ export function Shell({
             ))}
           </nav>
           <div className="topbar-user">
-            {name && <span>{name}</span>}
+            {name && (
+              <a href="#/perfil" aria-current={current === 'perfil' ? 'page' : undefined} title="Perfil">
+                {name}
+              </a>
+            )}
             <button type="button" className="button-secondary" onClick={signOut}>
               Sair
             </button>

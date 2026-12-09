@@ -36,6 +36,7 @@ import { shortDate } from '../patients/model'
 import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
 import { PlanTargets } from './PlanTargets'
+import { PatientPlan } from './PatientPlan'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -373,13 +374,14 @@ export function PlanSheet({
             </p>
           </div>
 
+          <div className="plan-split">
           <div className="card">
             <div className="plan-head">
               <h3>Folha do plano · dia tipo</h3>
               <button
                 type="button"
                 className="button secondary"
-                onClick={() => change((s) => ({ ...s, meals: [...s.meals, { key: newKey(), name: '', items: [] }] }))}
+                onClick={() => change((s) => ({ ...s, meals: [...s.meals, { key: newKey(), name: '', items: [], time: '', patient_text: null, show_nutrition: true }] }))}
               >
                 + Refeição
               </button>
@@ -509,6 +511,9 @@ export function PlanSheet({
               <p className="field-error">Cada alimento precisa de uma quantidade em gramas, maior que 0.</p>
             )}
             {usesInsa(sheet.meals) && <p className="foods-source">{INSA_SOURCE}</p>}
+          </div>
+
+          <PatientPlan meals={sheet.meals} timeError={errors.times} onChange={changeMeal} />
           </div>
 
           <div className="card">
