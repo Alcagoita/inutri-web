@@ -150,6 +150,7 @@ describe('address', () => {
     expect(patientHref('p1', 'ficha')).toBe('#/pacientes/p1/ficha')
     expect(readPatientRoute('#/pacientes/p1')).toEqual({ id: 'p1', tab: 'resumo' })
     expect(readPatientRoute('#/pacientes/p1/plano')).toEqual({ id: 'p1', tab: 'plano' })
+    expect(readPatientRoute('#/pacientes/p1/consultas')).toEqual({ id: 'p1', tab: 'consultas' })
     expect(readPatientRoute('#/pacientes/p1/outra')).toBeNull()
     expect(readPatientRoute('#/alimentos')).toBeNull()
     expect(readPatientRoute('#/')).toBeNull()

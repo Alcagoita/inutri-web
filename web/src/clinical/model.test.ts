@@ -4,13 +4,8 @@ import {
   checkFile,
   downloadName,
   nameFromFile,
-  noteDefaultDate,
-  noteLabel,
   recordToForm,
-  sortNotes,
-  validateNote,
   validateRecord,
-  type ClinicalNote,
   type RecordForm,
 } from './model'
 
@@ -57,30 +52,6 @@ describe('the record', () => {
     expect(age('1984-12-05', TODAY)).toBe(41)
     expect(age('1984-12-04', TODAY)).toBe(42)
     expect(age(null, TODAY)).toBeNull()
-  })
-})
-
-describe('consult notes', () => {
-  const note = (id: string, consult_date: string, created_at = '2026-12-01T10:00:00Z'): ClinicalNote => ({ id, consult_date, text: 'x', created_at })
-
-  it('newest first; the same day, the last written first', () => {
-    const sorted = sortNotes([note('a', '2026-09-01'), note('b', '2026-11-16'), note('c', '2026-11-16', '2026-12-02T10:00:00Z')])
-    expect(sorted.map((n) => n.id)).toEqual(['c', 'b', 'a'])
-  })
-
-  it('the first note comes with the first consult date, the next ones with today', () => {
-    expect(noteDefaultDate([], '2026-09-01', TODAY)).toBe('2026-09-01')
-    expect(noteDefaultDate([note('a', '2026-09-01')], '2026-09-01', TODAY)).toBe(TODAY)
-  })
-
-  it('marks the note of the first consult', () => {
-    expect(noteLabel({ consult_date: '2026-09-01' }, '2026-09-01')).toBe('1 set 2026 · primeira consulta')
-    expect(noteLabel({ consult_date: '2026-11-16' }, '2026-09-01')).toBe('16 nov 2026')
-  })
-
-  it('a note needs a date not after today and some text', () => {
-    expect(validateNote('2026-12-05', ' ', TODAY)).toEqual({ date: 'A data não pode ser depois de hoje.', text: 'Escreva a nota.' })
-    expect(validateNote('2026-12-04', 'Avaliação inicial', TODAY)).toEqual({})
   })
 })
 

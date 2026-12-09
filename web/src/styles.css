@@ -324,6 +324,30 @@ a.patient-name { color: var(--rind); }
   .clinical-grid { grid-template-columns: 1fr; }
 }
 
+/* Consultas: notas, objetivos e revisão (INU-91). Three review states, never red. */
+.consults-tab h4 { margin: 0; font-size: 15px; color: var(--rind); }
+.consults-tab section { display: flex; flex-direction: column; gap: 8px; }
+.consult-label-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.seen-badge { display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 99px; background: var(--light-green); color: var(--rind); }
+.goals-input { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.goals-input li input { width: 100%; max-width: 420px; }
+.goals-input li { display: list-item; }
+.goals-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.goal-review { margin: 0; padding: 10px 12px; border: 1px solid var(--card-line); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.goal-review legend { padding: 0 4px; font-weight: 600; }
+.review-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-option { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.review-option:has(input:checked) { border-color: var(--rind); }
+.review-went_well:has(input:checked), .pill-review-went_well { background: var(--light-green); color: var(--rind); }
+.review-building:has(input:checked), .pill-review-building { background: #fdf0d3; border-color: var(--honey); }
+.review-next_time:has(input:checked), .pill-review-next_time { background: var(--cream); border: 1px solid var(--line); }
+.keep-goal { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.consult-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.consult-history > li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid #efe9de; }
+.consult-history > li > strong { color: var(--rind); }
+.consult-history .notes li { padding: 6px 0; border-top: 0; }
+.goals { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+
 /* Evolução e registos (INU-13) */
 .evolution h2, #records-title { margin: 0; font-size: 18px; color: var(--rind); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }

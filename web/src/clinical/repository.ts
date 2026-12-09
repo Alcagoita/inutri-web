@@ -1,18 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
-import { attachmentPath, downloadName, fileType, type ClinicalAttachment, type ClinicalNote, type ClinicalRecord } from './model'
+import { attachmentPath, downloadName, fileType, type ClinicalAttachment, type ClinicalRecord } from './model'
 
 /**
  * The private clinical record (INU-11). The access rules allow it only to the patient's professional, with the
  * login's second step; never to the patient. Files stay in the private bucket "clinical" (Supabase, EU).
  */
 export interface ClinicalRepository {
-  load(patientId: string): Promise<{ record: ClinicalRecord | null; notes: ClinicalNote[]; attachments: ClinicalAttachment[] }>
+  load(patientId: string): Promise<{ record: ClinicalRecord | null; attachments: ClinicalAttachment[] }>
   /** The name lives on the patient; the rest in her clinical record. */
   saveRecord(patientId: string, name: string, record: ClinicalRecord): Promise<void>
-  addNote(patientId: string, consult_date: string, text: string): Promise<void>
-  updateNote(id: string, consult_date: string, text: string): Promise<void>
-  removeNote(id: string): Promise<void>
   attach(patientId: string, file: File, name: string): Promise<void>
   removeAttachment(a: ClinicalAttachment): Promise<void>
   /** A 60-second link to download the file. */
@@ -40,20 +37,18 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
   return {
     async load(patientId) {
       const doing = 'carregar a ficha clínica'
-      const [record, notes, attachments] = await Promise.all([
+      const [record, attachments] = await Promise.all([
         db
           .from('clinical_records')
           .select('birth_date, sex, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals')
           .eq('patient_id', patientId)
           .maybeSingle(),
-        db.from('clinical_notes').select('id, consult_date, text, created_at').eq('patient_id', patientId),
         db.from('clinical_attachments').select('id, name, storage_path, created_at').eq('patient_id', patientId).order('created_at'),
       ])
       const r = check(record, doing) as (Omit<ClinicalRecord, 'height_cm'> & { height_cm: number | string | null }) | null
       return {
         // Supabase may send numeric columns as text.
         record: r ? { ...r, height_cm: r.height_cm === null ? null : Number(r.height_cm) } : null,
-        notes: check(notes, doing) as ClinicalNote[],
         attachments: check(attachments, doing) as ClinicalAttachment[],
       }
     },
@@ -62,18 +57,6 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
       const doing = 'guardar a ficha'
       check(await db.from('patients').update({ name }).eq('id', patientId), doing)
       check(await db.from('clinical_records').upsert({ patient_id: patientId, ...record }, { onConflict: 'patient_id' }), doing)
-    },
-
-    async addNote(patientId, consult_date, text) {
-      check(await db.from('clinical_notes').insert({ patient_id: patientId, consult_date, text: text.trim() }), 'guardar a nota')
-    },
-
-    async updateNote(id, consult_date, text) {
-      check(await db.from('clinical_notes').update({ consult_date, text: text.trim() }).eq('id', id), 'guardar a nota')
-    },
-
-    async removeNote(id) {
-      check(await db.from('clinical_notes').delete().eq('id', id), 'apagar a nota')
     },
 
     async attach(patientId, file, name) {
