@@ -6,7 +6,7 @@ import { PatientPage } from './patients/PatientPage'
 import { PatientsPage } from './patients/PatientsPage'
 import { supabasePatientRepository } from './patients/patientRepository'
 import { supabasePatientsRepository } from './patients/repository'
-import { Shell } from './Shell'
+import { Shell, type Section } from './Shell'
 import { supabaseFoodsRepository } from './foods/repository'
 import { readServerConfig, supabase } from './server'
 import { readPatientRoute } from './patients/summary'
@@ -24,6 +24,9 @@ import { supabaseConsentLinkRepository, supabaseConsentRepository } from './cons
 import { PrivacyFooter, PrivacyPage } from './privacy/PrivacyPage'
 import { PRIVACY_HREF } from './privacy/policy'
 import { supabaseDataRequestsRepository } from './privacy/repository'
+import { AgendaPage, SETTINGS_HREF } from './agenda/AgendaPage'
+import { AgendaSettings } from './agenda/AgendaSettings'
+import { supabaseAgendaRepository } from './agenda/repository'
 
 /** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59) and the privacy policy (INU-22). */
 export function Routes() {
@@ -36,12 +39,12 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, needs, reports, consent, consentLink, dataRequests } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, needs, reports, consent, consentLink, dataRequests, agenda } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
       return {
         api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
-        clinical: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null,
+        clinical: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, agenda: null,
       }
     const client = supabase(config)
     return {
@@ -58,15 +61,15 @@ export function Routes() {
       consent: supabaseConsentRepository(client),
       consentLink: supabaseConsentLinkRepository(client),
       dataRequests: supabaseDataRequestsRepository(client),
+      agenda: supabaseAgendaRepository(client),
     }
   }, [])
 
   const [newReports, setNewReports] = useState(0)
   const countReports = useCallback((n: number) => setNewReports(n), [])
 
-  const section =
-    hash === '#/alimentos' ? 'alimentos' : hash === '#/documentos' ? 'documentos' : hash === '#/reports' ? 'reports' : 'pacientes'
   const open = readPatientRoute(hash)
+  const section = readSection(hash, open !== null)
 
   // The consent page is the one page without login: a patient opens it from the email's link (INU-59).
   const consentToken = readConsentRoute(hash)
@@ -92,6 +95,8 @@ export function Routes() {
             <LibraryPage repository={documents} />
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
+          ) : section === 'agenda' ? (
+            hash === SETTINGS_HREF ? <AgendaSettings repository={agenda} /> : <AgendaPage repository={agenda} />
           ) : open ? (
             <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
           ) : (
@@ -103,4 +108,13 @@ export function Routes() {
     <PrivacyFooter />
     </>
   )
+}
+
+/** The section of an address: the agenda is the home page (INU-95); patient pages belong to "Pacientes". */
+export function readSection(hash: string, patientPage: boolean): Section {
+  if (hash === '#/alimentos') return 'alimentos'
+  if (hash === '#/documentos') return 'documentos'
+  if (hash === '#/reports') return 'reports'
+  if (hash.startsWith('#/pacientes') || patientPage) return 'pacientes'
+  return 'agenda'
 }
