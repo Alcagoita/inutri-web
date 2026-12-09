@@ -112,18 +112,20 @@ export function stepDate(view: AgendaView, date: string, direction: 1 | -1): str
 }
 
 const DAY_LABEL = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const SHORT_DAY = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 /** "segunda-feira, 14 de dezembro" */
 export function dayLabel(date: string): string {
   return DAY_LABEL.format(new Date(`${date}T12:00:00Z`))
 }
 
-/** The title of the view: the day, or "14–20 dez." for the week. */
+/** The title of the view: the day, or "14 – 20 de dezembro" for the week ("28 de dezembro – 3 de janeiro" across months). */
 export function viewTitle(view: AgendaView, date: string): string {
   if (view === 'dia') return dayLabel(date)
   const days = viewDays(view, date)
-  return `${SHORT_DAY.format(new Date(`${days[0]}T12:00:00Z`))} – ${SHORT_DAY.format(new Date(`${days[6]}T12:00:00Z`))}`
+  const [, m1, d1] = days[0].split('-').map(Number)
+  const [, m2, d2] = days[6].split('-').map(Number)
+  return m1 === m2 ? `${d1} – ${d2} de ${MONTHS[m2 - 1]}` : `${d1} de ${MONTHS[m1 - 1]} – ${d2} de ${MONTHS[m2 - 1]}`
 }
 
 // ---------------------------------------------------------------------------

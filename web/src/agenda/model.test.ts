@@ -73,7 +73,8 @@ describe('views', () => {
     expect(stepDate('dia', '2026-12-31', 1)).toBe('2027-01-01')
     expect(stepDate('semana', '2026-12-14', -1)).toBe('2026-12-07')
     expect(viewTitle('dia', '2026-12-14')).toBe('segunda-feira, 14 de dezembro')
-    expect(viewTitle('semana', '2026-12-16')).toMatch(/^14 .* – 20 /)
+    expect(viewTitle('semana', '2026-12-16')).toBe('14 – 20 de dezembro')
+    expect(viewTitle('semana', '2026-12-30')).toBe('28 de dezembro – 3 de janeiro')
   })
 })
 
