@@ -193,5 +193,6 @@ describe('readSection', () => {
     expect(readSection('#/pacientes', false)).toBe('pacientes')
     expect(readSection('#/pacientes/p1/plano', true)).toBe('pacientes')
     expect(readSection('#/reports', false)).toBe('reports')
+    expect(readSection('#/perfil', false)).toBe('perfil')
   })
 })

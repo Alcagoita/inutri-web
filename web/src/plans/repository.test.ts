@@ -35,8 +35,8 @@ const sheet: Sheet = {
   medication_weekday: 2,
   note: '  Beber água ao longo do dia. ',
   meals: [
-    { key: 'a', name: ' Pequeno-almoço ', items: [{ key: 'i1', food: oats, grams: '40,5' }] },
-    { key: 'b', name: 'Lanche', items: [] },
+    { key: 'a', name: ' Pequeno-almoço ', items: [{ key: 'i1', food: oats, grams: '40,5' }], time: '08:00', patient_text: null, show_nutrition: true },
+    { key: 'b', name: 'Lanche', items: [], time: '', patient_text: 'Uma peça de fruta à escolha.', show_nutrition: false },
   ],
 }
 
@@ -65,6 +65,9 @@ describe('supabasePlanRepository', () => {
             id: 'm1',
             name: 'Almoço',
             position: 0,
+            time: '13:30:00',
+            patient_text: null,
+            show_nutrition: false,
             plan_items: [{ id: 'i1', grams: '120.5', foods: { ...oats, kcal: '380', protein_g: '13.0', calcium_mg: '50.0', saturated_fat_g: null } }],
           },
         ],
@@ -74,6 +77,8 @@ describe('supabasePlanRepository', () => {
     expect(out.note).toBe('Olá')
     expect(out.meals[0].name).toBe('Almoço')
     expect(out.meals[0].items[0].grams).toBe('120,5')
+    // The patient plan (INU-82): the time as the sheet keeps it, the text still following the calculations.
+    expect(out.meals[0]).toMatchObject({ time: '13:30', patient_text: null, show_nutrition: false })
     expect(out.meals[0].items[0].food.kcal).toBe(380)
     // Micronutrients as numbers; an unknown value stays unknown (INU-85).
     expect(out.meals[0].items[0].food).toMatchObject({ calcium_mg: 50, saturated_fat_g: null, sugars_g: 1 })
@@ -98,8 +103,9 @@ describe('supabasePlanRepository', () => {
     expect(inserted(calls, 'plans')).toEqual({ start_date: '2026-12-18', end_date: '2027-01-14', medication_weekday: 2, patient_id: 'pat1' })
     expect(inserted(calls, 'plan_versions')).toEqual({ plan_id: 'p9', version: 1, note_to_patient: 'Beber água ao longo do dia.' })
     expect(inserted(calls, 'plan_meals')).toEqual([
-      { plan_version_id: 'v9', name: 'Pequeno-almoço', position: 0 },
-      { plan_version_id: 'v9', name: 'Lanche', position: 1 },
+      // The patient plan goes with each meal (INU-82): a meal that follows the calculations stores no text.
+      { plan_version_id: 'v9', name: 'Pequeno-almoço', position: 0, time: '08:00', patient_text: null, show_nutrition: true },
+      { plan_version_id: 'v9', name: 'Lanche', position: 1, time: null, patient_text: 'Uma peça de fruta à escolha.', show_nutrition: false },
     ])
     expect(inserted(calls, 'plan_items')).toEqual([{ plan_meal_id: 'm1', food_id: 'f1', grams: 40.5 }])
     const publish = calls.filter((c) => c.table === 'plan_versions' && c.op === 'update').at(-1)?.args[0] as Record<string, unknown>

@@ -324,6 +324,30 @@ a.patient-name { color: var(--rind); }
   .clinical-grid { grid-template-columns: 1fr; }
 }
 
+/* Consultas: notas, objetivos e revisão (INU-91). Three review states, never red. */
+.consults-tab h4 { margin: 0; font-size: 15px; color: var(--rind); }
+.consults-tab section { display: flex; flex-direction: column; gap: 8px; }
+.consult-label-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.seen-badge { display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 99px; background: var(--light-green); color: var(--rind); }
+.goals-input { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.goals-input li input { width: 100%; max-width: 420px; }
+.goals-input li { display: list-item; }
+.goals-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.goal-review { margin: 0; padding: 10px 12px; border: 1px solid var(--card-line); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.goal-review legend { padding: 0 4px; font-weight: 600; }
+.review-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-option { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.review-option:has(input:checked) { border-color: var(--rind); }
+.review-went_well:has(input:checked), .pill-review-went_well { background: var(--light-green); color: var(--rind); }
+.review-building:has(input:checked), .pill-review-building { background: #fdf0d3; border-color: var(--honey); }
+.review-next_time:has(input:checked), .pill-review-next_time { background: var(--cream); border: 1px solid var(--line); }
+.keep-goal { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.consult-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.consult-history > li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid #efe9de; }
+.consult-history > li > strong { color: var(--rind); }
+.consult-history .notes li { padding: 6px 0; border-top: 0; }
+.goals { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+
 /* Evolução e registos (INU-13) */
 .evolution h2, #records-title { margin: 0; font-size: 18px; color: var(--rind); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -376,6 +400,17 @@ a.patient-name { color: var(--rind); }
 .food-picker input { width: 100%; padding: 7px 10px; border: 1px dashed var(--line); border-radius: 8px; font: inherit; font-weight: 400; }
 .food-results { list-style: none; margin: 4px 0 0; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: flex; flex-direction: column; gap: 2px; }
 .food-results button { text-align: left; padding: 4px 6px; font-weight: 400; }
+/* Plano da paciente (INU-82): next to the calculations on wide screens, below them otherwise */
+.plan-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .plan-split { grid-template-columns: minmax(0, 1fr); } }
+.patient-plan { display: flex; flex-direction: column; gap: 12px; }
+.patient-meal { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #efe9de; }
+.patient-meal-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.patient-meal h4 { margin: 0; font-size: 15px; color: var(--rind); }
+.patient-meal-head .field { flex-direction: row; align-items: center; gap: 6px; }
+.patient-meal-head input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+.patient-meal textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; line-height: 1.5; resize: vertical; box-sizing: border-box; }
+.patient-meal-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .plan-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .plan-history button[aria-current='true'] { font-weight: 700; }
 .plan textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
@@ -436,9 +471,10 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
   .print-note { margin-bottom: 8pt; padding: 6pt 8pt; border-left: 3pt solid var(--rind); background: var(--light-green); white-space: pre-line;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-meal { margin-bottom: 7pt; break-inside: avoid; }
-  .print-meal table { width: 100%; border-collapse: collapse; }
-  .print-meal td { padding: 2pt 0; border-bottom: 0.5pt solid #bdb5a8; }
-  .print-meal td.num { width: 22%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .print-meal ul { margin: 0; padding: 0; list-style: none; }
+  .print-meal li { padding: 2pt 0; border-bottom: 0.5pt solid #bdb5a8; }
+  .print-time { font-weight: 400; }
+  .print-values { margin: 3pt 0 0; font-size: 9pt; color: #5e574f; }
   .print-foot { margin-top: 14pt; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6pt 18pt; break-inside: avoid; }
   .print-sign { display: flex; flex-direction: column; gap: 3pt; min-width: 60mm; }
   .print-line { display: block; height: 18pt; border-bottom: 0.75pt solid var(--seed); }
@@ -502,3 +538,9 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .settings-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #efe9de; overflow-wrap: anywhere; }
 .settings-list .pill { margin-left: 8px; }
 @media (max-width: 520px) { .agenda { padding-left: 16px; padding-right: 16px; } }
+
+/* Perfil (INU-82) */
+.profile-form { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
+.profile-form p { margin: 0; }
+.profile-form input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.topbar-user a { color: inherit; }

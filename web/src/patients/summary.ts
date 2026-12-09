@@ -184,12 +184,13 @@ export function validateConsults(form: ConsultForm): { dates: ConsultDates } | {
 // Tabs
 // ---------------------------------------------------------------------------
 
-export type PatientTab = 'resumo' | 'ficha' | 'calculos' | 'plano' | 'documentos'
+export type PatientTab = 'resumo' | 'ficha' | 'consultas' | 'calculos' | 'plano' | 'documentos'
 
 export const TABS: { id: PatientTab; label: string }[] = [
-  // The professional's order of work: clinical record, calculations, then the plan (INU-85).
+  // The professional's order of work: clinical record, consults (INU-91), calculations, then the plan (INU-85).
   { id: 'resumo', label: 'Resumo e evolução' },
   { id: 'ficha', label: 'Ficha clínica (privada)' },
+  { id: 'consultas', label: 'Consultas' },
   { id: 'calculos', label: 'Cálculos' },
   { id: 'plano', label: 'Plano' },
   { id: 'documentos', label: 'Documentos' },

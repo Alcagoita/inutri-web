@@ -2,19 +2,18 @@
 // without a browser. Made-up data only in tests. Only the plan and the patient's name: never the clinical record.
 import { INSA_SOURCE } from '../foods/insa'
 import { shortDate } from '../patients/model'
-import { readGrams, usesInsa, type Sheet } from './model'
+import { mealValuesLabel, patientText, timeLabel, usesInsa, type Sheet } from './model'
 
-export interface PrintLine {
-  key: string
-  food: string
-  /** "120 g" */
-  grams: string
-}
-
+/** A meal of the patient plan (INU-82): never the calculations, never values per food. */
 export interface PrintMeal {
   key: string
   name: string
-  lines: PrintLine[]
+  /** "8h", "10h30", or empty. */
+  time: string
+  /** The patient plan's text, one line each. */
+  lines: string[]
+  /** The meal's totals when the professional shows them to the patient, else null. */
+  values: string | null
 }
 
 export interface PrintPlan {
@@ -41,8 +40,8 @@ export function longDate(date: string): string {
 }
 
 /**
- * Builds the printed plan from what is on the sheet (draft or published, any app status).
- * Lines without valid grams and meals left empty are left out, so the paper shows only what is complete.
+ * Builds the printed plan from the patient plan on the sheet (draft or published, any app status): per meal, the
+ * time, the text and, when shown, the meal's totals. Meals without a name or a text are left out.
  */
 export function printPlan(
   sheet: Sheet,
@@ -54,10 +53,12 @@ export function printPlan(
     .map((m) => ({
       key: m.key,
       name: m.name.trim(),
-      lines: m.items.flatMap((i) => {
-        const grams = readGrams(i.grams)
-        return grams === null ? [] : [{ key: i.key, food: i.food.name, grams: gramsLabel(grams) }]
-      }),
+      time: timeLabel(m.time),
+      lines: patientText(m)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean),
+      values: m.show_nutrition === false ? null : mealValuesLabel(m),
     }))
     .filter((m) => m.name && m.lines.length > 0)
   const sameYear = sheet.start_date.slice(0, 4) === sheet.end_date.slice(0, 4)
@@ -69,6 +70,7 @@ export function printPlan(
     note: sheet.note.trim() || null,
     professional: professional?.trim() || null,
     date: longDate(today),
-    source: usesInsa(sheet.meals) ? INSA_SOURCE : null,
+    // The source line goes with the values: only when a meal whose values are shown uses an INSA food.
+    source: usesInsa(sheet.meals.filter((m) => m.show_nutrition !== false && m.name.trim())) ? INSA_SOURCE : null,
   }
 }

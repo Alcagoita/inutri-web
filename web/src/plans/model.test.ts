@@ -21,6 +21,14 @@ import {
   type Sheet,
   type SheetMeal,
   dayMicronutrients,
+  editPatientText,
+  followsCalculations,
+  mealText,
+  mealValuesLabel,
+  patientText,
+  refreshFromCalculations,
+  timeLabel,
+  validTime,
 } from './model'
 
 // Made-up foods and plans only.
@@ -203,5 +211,83 @@ describe('micronutrients of the day (INU-85)', () => {
     const meal: SheetMeal = { key: 'm', name: 'Lanche', items: [{ key: 'i', food: oats, grams: '' }] }
     expect(dayMicronutrients([meal]).calcium_mg).toEqual({ value: 0, unknown: 0 })
     expect(dayMicronutrients([]).fibre_g).toEqual({ value: 0, unknown: 0 })
+  })
+})
+
+describe('patient plan (INU-82)', () => {
+  const chicken: PlanFood = { ...yoghurt, id: 'f3', name: 'Peito de frango, sem pele', kcal: 110, protein_g: 23, carbs_g: 0, fat_g: 1.5 }
+  const oil: PlanFood = { ...yoghurt, id: 'f4', name: 'Azeite virgem extra', kcal: 900, protein_g: 0, carbs_g: 0, fat_g: 100 }
+  const uht: PlanFood = { ...yoghurt, id: 'f5', name: 'UHT leite meio-gordo', kcal: 46, protein_g: 3.3, carbs_g: 4.8, fat_g: 1.6 }
+  const lunch = (): SheetMeal => ({
+    key: 'm2',
+    name: 'Almoço',
+    items: [
+      { key: 'a', food: chicken, grams: '100' },
+      { key: 'b', food: oil, grams: '12,5' },
+    ],
+  })
+
+  it('writes one food per line, quantity first, in the order of the calculations', () => {
+    expect(mealText(lunch())).toBe('100 g de peito de frango, sem pele\n12,5 g de azeite virgem extra')
+  })
+
+  it('keeps a name that starts with capitals, leaves out lines without valid grams, and has no thousands separator', () => {
+    const meal: SheetMeal = {
+      key: 'm',
+      name: 'Lanche',
+      items: [
+        { key: 'a', food: uht, grams: '1250' },
+        { key: 'b', food: oats, grams: '' },
+        { key: 'c', food: yoghurt, grams: '0' },
+      ],
+    }
+    expect(mealText(meal)).toBe('1250 g de UHT leite meio-gordo')
+    expect(mealText({ items: [] })).toBe('')
+  })
+
+  it('follows the calculations until she edits the text', () => {
+    const meal = lunch()
+    expect(followsCalculations(meal)).toBe(true)
+    expect(followsCalculations({ ...meal, patient_text: null })).toBe(true)
+    expect(patientText(meal)).toBe(mealText(meal))
+    // Changing the grams changes the text while it still follows.
+    const more = { ...meal, items: [{ ...meal.items[0], grams: '150' }, meal.items[1]] }
+    expect(patientText(more)).toMatch(/^150 g de peito de frango/)
+  })
+
+  it('keeps the edited text when the calculations change, even an empty one', () => {
+    const edited = editPatientText(lunch(), 'Peixe grelhado com legumes')
+    expect(followsCalculations(edited)).toBe(false)
+    const changed = { ...edited, items: [{ ...edited.items[0], grams: '200' }] }
+    expect(patientText(changed)).toBe('Peixe grelhado com legumes')
+    expect(patientText(editPatientText(lunch(), ''))).toBe('')
+  })
+
+  it('"Atualizar a partir dos cálculos" makes the text follow the calculations again', () => {
+    const edited = { ...editPatientText(lunch(), 'Peixe grelhado'), items: [{ key: 'a', food: chicken, grams: '120' }] }
+    const back = refreshFromCalculations(edited)
+    expect(followsCalculations(back)).toBe(true)
+    expect(back.patient_text).toBeNull()
+    expect(patientText(back)).toBe('120 g de peito de frango, sem pele')
+    // Nothing else of the meal changes.
+    expect({ ...back, patient_text: undefined }).toEqual({ ...edited, patient_text: undefined })
+  })
+
+  it('checks and shows the time', () => {
+    expect(validTime('')).toBe(true)
+    expect(validTime(undefined)).toBe(true)
+    expect(validTime('08:00')).toBe(true)
+    expect(validTime('23:59')).toBe(true)
+    expect(validTime('24:00')).toBe(false)
+    expect(validTime('8h')).toBe(false)
+    expect(timeLabel('08:00')).toBe('8h')
+    expect(timeLabel('10:30')).toBe('10h30')
+    expect(timeLabel('')).toBe('')
+    const sheet: Sheet = { start_date: '2026-12-01', end_date: '2026-12-28', medication_weekday: null, note: '', meals: [{ ...lunch(), time: '25:00' }] }
+    expect(validateSheet(sheet, false, []).times).toBe('Escreva a hora como 08:00.')
+  })
+
+  it('shows the meal totals to the patient, never per food', () => {
+    expect(mealValuesLabel(lunch())).toBe('223 kcal · proteína 23,0 g · hidratos 0,0 g · gordura 14,0 g')
   })
 })

@@ -47,6 +47,12 @@ export interface SheetMeal {
   key: string
   name: string
   items: SheetItem[]
+  /** Patient plan (INU-82): time of day as "HH:MM", or empty. */
+  time?: string
+  /** Patient plan (INU-82): the text she edited; null or missing while the meal follows the calculations. */
+  patient_text?: string | null
+  /** Patient plan (INU-82): whether the patient sees the meal's values (on by default). Never values per food. */
+  show_nutrition?: boolean
 }
 
 /** Everything the sheet edits for one plan. */
@@ -166,10 +172,72 @@ export function usesInsa(meals: SheetMeal[]): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// The patient plan (INU-79, INU-82): what the patient sees, built from the calculations and editable
+// ---------------------------------------------------------------------------
+
+const GRAMS_PT = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1, useGrouping: false })
+
+/**
+ * A food's name inside a sentence: "Peito de frango" becomes "peito de frango"; a first word in capitals
+ * ("UHT", "SPAR") stays as it is.
+ */
+function inSentence(name: string): string {
+  const text = name.trim()
+  const first = text.split(/[\s,]/)[0]
+  if (first.length > 1 && first === first.toUpperCase() && first !== first.toLowerCase()) return text
+  return text.charAt(0).toLocaleLowerCase('pt-PT') + text.slice(1)
+}
+
+/**
+ * The starting text of a meal, from its calculations: one line per food, in order, quantity before the food
+ * ("100 g de peito de frango", "12,5 g de azeite"). Lines without valid grams are left out.
+ */
+export function mealText(meal: Pick<SheetMeal, 'items'>): string {
+  return meal.items
+    .flatMap((i) => {
+      const grams = readGrams(i.grams)
+      return grams === null ? [] : [`${GRAMS_PT.format(grams)} g de ${inSentence(i.food.name)}`]
+    })
+    .join('\n')
+}
+
+/** True while the professional has not edited the text: it then follows the calculations. */
+export function followsCalculations(meal: SheetMeal): boolean {
+  return meal.patient_text === null || meal.patient_text === undefined
+}
+
+/** The text the patient sees for a meal: the edited text, or the one generated from the calculations. */
+export function patientText(meal: SheetMeal): string {
+  return followsCalculations(meal) ? mealText(meal) : (meal.patient_text as string)
+}
+
+/** Editing the text keeps it: changing the calculations no longer touches it. */
+export function editPatientText(meal: SheetMeal, text: string): SheetMeal {
+  return { ...meal, patient_text: text }
+}
+
+/** "Atualizar a partir dos cálculos": the meal follows the calculations again. */
+export function refreshFromCalculations(meal: SheetMeal): SheetMeal {
+  return { ...meal, patient_text: null }
+}
+
+/** A time typed for a meal: "HH:MM" from 00:00 to 23:59, or empty. */
+export function validTime(time: string | undefined): boolean {
+  return !time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+}
+
+/** "8h", "10h30", or empty: how the app and the PDF show the time. */
+export function timeLabel(time: string | undefined): string {
+  if (!time || !validTime(time)) return ''
+  const [h, m] = time.split(':')
+  return `${Number(h)}h${m === '00' ? '' : m}`
+}
+
+// ---------------------------------------------------------------------------
 // Checking the sheet before saving
 // ---------------------------------------------------------------------------
 
-export type SheetErrors = Partial<Record<'start_date' | 'end_date' | 'medication_weekday' | 'meals', string>> & {
+export type SheetErrors = Partial<Record<'start_date' | 'end_date' | 'medication_weekday' | 'meals' | 'times', string>> & {
   /** Keyed by the line's key. */
   grams?: Record<string, string>
 }
@@ -192,6 +260,7 @@ export function validateSheet(sheet: Sheet, onGlp1: boolean, others: Plan[]): Sh
   }
   if (!onGlp1 && sheet.medication_weekday !== null) errors.medication_weekday = 'O dia da toma é só para pacientes com GLP-1.'
   if (sheet.meals.some((m) => !m.name.trim())) errors.meals = 'Dê um nome a cada refeição.'
+  if (sheet.meals.some((m) => !validTime(m.time))) errors.times = 'Escreva a hora como 08:00.'
   const grams: Record<string, string> = {}
   for (const m of sheet.meals)
     for (const i of m.items) if (readGrams(i.grams) === null) grams[i.key] = 'Quantidade em gramas, maior que 0.'
@@ -306,4 +375,15 @@ const NONE = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 })
 
 export function formatValue(key: keyof Totals, value: number): string {
   return key === 'kcal' ? NONE.format(value) : ONE.format(value)
+}
+
+/** "450 kcal · proteína 20,0 g · hidratos 50,0 g · gordura 10,0 g": a meal's totals for the patient, never per food. */
+export function mealValuesLabel(meal: SheetMeal): string {
+  const t = mealTotals(meal)
+  return [
+    `${formatValue('kcal', t.kcal)} kcal`,
+    `proteína ${formatValue('protein_g', t.protein_g)} g`,
+    `hidratos ${formatValue('carbs_g', t.carbs_g)} g`,
+    `gordura ${formatValue('fat_g', t.fat_g)} g`,
+  ].join(' · ')
 }
