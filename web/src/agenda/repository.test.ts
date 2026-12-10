@@ -12,7 +12,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
     auth: { getUser: async () => ({ data: { user: { id: 'prof-1' } }, error: null }) },
     from(table: string) {
       const chain: Record<string, unknown> = {}
-      for (const op of ['select', 'insert', 'update', 'eq', 'gte', 'lt', 'order']) {
+      for (const op of ['select', 'insert', 'update', 'delete', 'eq', 'gt', 'gte', 'lt', 'order']) {
         chain[op] = (...args: unknown[]) => {
           calls.push({ table, op, args })
           return chain

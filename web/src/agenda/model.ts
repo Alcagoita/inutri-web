@@ -343,3 +343,177 @@ export function validateAppointment(
   const price_eur = editing && editing.consult_type_id === type.id ? editing.price_eur : type.price_eur
   return { draft: { patient_id: form.patient_id, consult_type_id: type.id, location_id: form.location_id, starts_at, ends_at, price_eur } }
 }
+
+// ---------------------------------------------------------------------------
+// Open periods (INU-96): one day or every week, hours, location and the consult types it accepts
+// ---------------------------------------------------------------------------
+
+export interface Period {
+  id: string
+  location_id: string
+  /** One day, or null for a weekly period. */
+  on_date: string | null
+  /** 0 = Monday … 6 = Sunday, or null for one day. */
+  weekday: number | null
+  valid_from: string | null
+  valid_until: string | null
+  /** HH:MM, Lisbon time. */
+  starts_at: string
+  ends_at: string
+  consult_type_ids: string[]
+}
+
+export type PeriodDraft = Omit<Period, 'id'>
+
+const WEEKLY = [
+  'Todas as segundas-feiras',
+  'Todas as terças-feiras',
+  'Todas as quartas-feiras',
+  'Todas as quintas-feiras',
+  'Todas as sextas-feiras',
+  'Todos os sábados',
+  'Todos os domingos',
+]
+
+export const WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo']
+
+/** 0 = Monday … 6 = Sunday. */
+export function weekdayOf(date: string): number {
+  return (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7
+}
+
+/** "14 de dezembro de 2026" */
+export function longDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return `${d} de ${MONTHS[m - 1]} de ${y}`
+}
+
+/** "Todas as segundas-feiras, a partir de 14 de dezembro de 2026" or "segunda-feira, 14 de dezembro". */
+export function periodDays(period: Period): string {
+  if (period.on_date) return dayLabel(period.on_date)
+  const every = WEEKLY[period.weekday ?? 0]
+  const from = period.valid_from ? longDate(period.valid_from) : ''
+  return period.valid_until
+    ? `${every}, de ${from} a ${longDate(period.valid_until)}`
+    : `${every}, a partir de ${from}`
+}
+
+/** A period that no longer opens any day from today on. */
+export function periodIsOver(period: Period, today: string): boolean {
+  if (period.on_date) return period.on_date < today
+  return !!period.valid_until && period.valid_until < today
+}
+
+/** Running periods first (one-day ones by date, weekly ones by weekday), then those that are over. */
+export function sortPeriods(periods: Period[], today: string): Period[] {
+  const key = (p: Period) =>
+    `${periodIsOver(p, today) ? 1 : 0}|${p.on_date ? `1|${p.on_date}` : `0|${p.weekday}`}|${p.starts_at}`
+  return [...periods].sort((a, b) => key(a).localeCompare(key(b)))
+}
+
+export interface PeriodForm {
+  repeat: 'once' | 'weekly'
+  date: string
+  weekday: string
+  valid_from: string
+  valid_until: string
+  starts: string
+  ends: string
+  location_id: string
+  consult_type_ids: string[]
+}
+
+export function periodForm(today: string, types: ConsultType[], locations: Location[]): PeriodForm {
+  return {
+    repeat: 'weekly',
+    date: today,
+    weekday: String(weekdayOf(today)),
+    valid_from: today,
+    valid_until: '',
+    starts: '09:00',
+    ends: '13:00',
+    location_id: locations.find((l) => l.active)?.id ?? '',
+    consult_type_ids: types.filter((t) => t.active).map((t) => t.id),
+  }
+}
+
+const isDate = (s: string) => DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`))
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+
+/**
+ * Checks a period: an active location, at least one active type that fits in the hours, start before end,
+ * and a day from today on (one day) or a weekday with its first day and optional last day (every week).
+ */
+export function validatePeriod(
+  form: PeriodForm,
+  context: { types: ConsultType[]; locations: Location[]; today: string },
+): { draft: PeriodDraft } | { errors: Errors<PeriodForm> } {
+  const errors: Errors<PeriodForm> = {}
+  const location = context.locations.find((l) => l.id === form.location_id && l.active)
+  if (!location) errors.location_id = 'Escolha o local.'
+  const chosen = context.types.filter((t) => t.active && form.consult_type_ids.includes(t.id))
+  if (!chosen.length) errors.consult_type_ids = 'Escolha pelo menos um tipo de consulta.'
+
+  if (!TIME.test(form.starts)) errors.starts = 'Escreva a hora de início (por exemplo, 09:00).'
+  if (!TIME.test(form.ends)) errors.ends = 'Escreva a hora de fim (por exemplo, 13:00).'
+  else if (TIME.test(form.starts)) {
+    const length = minutesOf(form.ends) - minutesOf(form.starts)
+    const longest = chosen.find((t) => t.duration_minutes > length)
+    if (length <= 0) errors.ends = 'A hora de fim tem de ser depois da hora de início.'
+    else if (longest)
+      errors.ends = `«${longest.name}» dura ${durationLabel(longest.duration_minutes)}: não cabe neste horário.`
+  }
+
+  if (form.repeat === 'once') {
+    if (!isDate(form.date)) errors.date = 'Escreva o dia.'
+    else if (form.date < context.today) errors.date = 'Escolha um dia de hoje em diante.'
+  } else {
+    if (!/^[0-6]$/.test(form.weekday)) errors.weekday = 'Escolha o dia da semana.'
+    if (!isDate(form.valid_from)) errors.valid_from = 'Escreva a partir de que dia.'
+    if (form.valid_until && !isDate(form.valid_until)) errors.valid_until = 'Escreva o último dia, ou deixe vazio.'
+    else if (form.valid_until && isDate(form.valid_from) && form.valid_until < form.valid_from)
+      errors.valid_until = 'O último dia tem de ser depois do primeiro.'
+    else if (form.valid_until && form.valid_until < context.today) errors.valid_until = 'O último dia já passou.'
+  }
+  if (Object.keys(errors).length) return { errors }
+
+  const days =
+    form.repeat === 'once'
+      ? { on_date: form.date, weekday: null, valid_from: null, valid_until: null }
+      : { on_date: null, weekday: Number(form.weekday), valid_from: form.valid_from, valid_until: form.valid_until || null }
+  return {
+    draft: {
+      ...days,
+      location_id: form.location_id,
+      starts_at: form.starts,
+      ends_at: form.ends,
+      consult_type_ids: chosen.map((t) => t.id),
+    },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Requests from the app (INU-96): waiting for her approval
+// ---------------------------------------------------------------------------
+
+/** Requests from the app still waiting, that have not ended yet, earliest first. */
+export function pendingRequests(appointments: Appointment[], now: Date = new Date()): Appointment[] {
+  return appointments
+    .filter((a) => a.status === 'requested' && a.patient_id && Date.parse(a.ends_at) > now.getTime())
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+}
+
+/** What she reads after deciding, with whether the email left. */
+export function decisionNotice(decision: 'confirmed' | 'declined', emailSent: boolean): string {
+  const done = decision === 'confirmed' ? 'Consulta confirmada.' : 'Pedido recusado.'
+  return emailSent
+    ? `${done} A paciente é avisada na app e por email.`
+    : `${done} A paciente é avisada na app; o email não seguiu.`
+}
+
+/** The message after a failed decision, from the server function's code. */
+export function decisionError(code: string | undefined): string {
+  if (code === 'not_requested') return 'Este pedido já não está à espera: a paciente cancelou-o ou já foi decidido.'
+  if (code === 'not_allowed' || code === 'not_signed_in') return 'A sessão terminou ou não tem acesso. Entre de novo.'
+  return 'Não foi possível guardar a decisão. Tente outra vez.'
+}

@@ -31,6 +31,7 @@ function sample(): AgendaData {
         starts_at: '2026-12-16T15:00:00.000Z', ends_at: '2026-12-16T15:30:00.000Z', price_eur: 40, status: 'confirmed',
       },
     ],
+    requests: [],
   }
 }
 
@@ -63,6 +64,14 @@ function fakeRepository(data: AgendaData = sample()) {
     }),
     cancel: vi.fn(async (id) => {
       data.appointments = data.appointments.map((a) => (a.id === id ? { ...a, status: 'cancelled' as const } : a))
+    }),
+    periods: vi.fn(async () => []),
+    savePeriod: vi.fn(async () => {}),
+    removePeriod: vi.fn(async () => {}),
+    decide: vi.fn(async (id, decision) => {
+      data.requests = data.requests.filter((a) => a.id !== id)
+      data.appointments = data.appointments.map((a) => (a.id === id ? { ...a, status: decision } : a))
+      return { emailSent: true }
     }),
   }
   return repo
@@ -144,6 +153,29 @@ describe('AgendaPage', () => {
     render(<AgendaPage repository={fakeRepository({ ...sample(), types: [], appointments: [] })} today={TODAY} />)
     expect(await screen.findByText(/crie primeiro um tipo de consulta e um local/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Marcar consulta' })).toBeDisabled()
+  })
+})
+
+describe('requests from the app (INU-96)', () => {
+  it('lists a request to approve, also in the agenda, and declines it with a message', async () => {
+    const data = sample()
+    const request: Appointment = {
+      id: 'r1', patient_id: 'p1', consult_type_id: 't2', location_id: 'l1',
+      starts_at: '2026-12-14T14:00:00.000Z', ends_at: '2026-12-14T14:30:00.000Z', price_eur: 40, status: 'requested',
+    }
+    data.appointments.push(request)
+    data.requests = [request]
+    const repo = fakeRepository(data)
+    render(<AgendaPage repository={repo} today={TODAY} />)
+    const list = await screen.findByRole('region', { name: 'Pedidos por aprovar' })
+    expect(within(list).getByText('Pedidos por aprovar (1)')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: '14:00 Ana Exemplo' })).getByRole('button', { name: 'Aprovar' })).toBeInTheDocument()
+    await userEvent.click(within(list).getByRole('button', { name: 'Recusar' }))
+    await userEvent.type(within(list).getByLabelText(/Mensagem para a paciente/), 'Nesse dia não posso.')
+    await userEvent.click(within(list).getByRole('button', { name: 'Recusar o pedido' }))
+    expect(repo.decide).toHaveBeenCalledWith('r1', 'declined', 'Nesse dia não posso.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Pedido recusado. A paciente é avisada na app e por email.')
+    expect(screen.queryByRole('region', { name: 'Pedidos por aprovar' })).not.toBeInTheDocument()
   })
 })
 

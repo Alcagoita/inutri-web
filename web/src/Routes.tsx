@@ -27,6 +27,7 @@ import { PRIVACY_HREF } from './privacy/policy'
 import { supabaseDataRequestsRepository } from './privacy/repository'
 import { AgendaPage, SETTINGS_HREF } from './agenda/AgendaPage'
 import { AgendaSettings } from './agenda/AgendaSettings'
+import { HOURS_HREF, OpenHoursPage } from './agenda/OpenHoursPage'
 import { supabaseAgendaRepository } from './agenda/repository'
 import { ProfilePage } from './profile/ProfilePage'
 import { supabaseProfileRepository } from './profile/repository'
@@ -103,7 +104,13 @@ export function Routes() {
           ) : section === 'reports' ? (
             <ReportsPage repository={reports} onCount={countReports} />
           ) : section === 'agenda' ? (
-            hash === SETTINGS_HREF ? <AgendaSettings repository={agenda} /> : <AgendaPage repository={agenda} />
+            hash === SETTINGS_HREF ? (
+              <AgendaSettings repository={agenda} />
+            ) : hash === HOURS_HREF ? (
+              <OpenHoursPage repository={agenda} />
+            ) : (
+              <AgendaPage repository={agenda} />
+            )
           ) : open ? (
             <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consults={consults} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
           ) : (
