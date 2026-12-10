@@ -13,6 +13,8 @@ import {
   readInputs,
   readNumber,
   readTargets,
+  round1,
+  weightReference,
   sortAssessments,
   compareWithAssessment,
   compareWithTarget,
@@ -243,5 +245,30 @@ describe('the plan against its targets', () => {
     expect(versus.protein.text).toBe('mais 4')
     expect(versus.carbs.text).toBe('faltam 11')
     expect(versus.fat.text).toBe('na meta')
+  })
+})
+
+describe('the ideal and adjusted weight window on the clinical record (INU-88)', () => {
+  it('says what is missing, in order', () => {
+    expect(weightReference({ height_cm: null, sex: null, initial_weight_kg: null })).toEqual({ missing: ['a altura', 'o género', 'o peso inicial'] })
+    expect(weightReference({ height_cm: 166, sex: 'female', initial_weight_kg: null })).toEqual({ missing: ['o peso inicial'] })
+  })
+
+  it('uses the same formulas as the Cálculos tab', () => {
+    const r = weightReference({ height_cm: 166, sex: 'female', initial_weight_kg: 90 })
+    expect(r).toEqual({
+      bmi: bmi(90, 166),
+      ideal: idealWeight(166),
+      range: healthyRange(166),
+      adjusted: adjustedWeight(90, 166),
+      usesAdjusted: true,
+    })
+    expect('ideal' in r && round1(r.ideal)).toBe(60.6)
+    expect('adjusted' in r && round1(r.adjusted)).toBe(68)
+  })
+
+  it('the adjusted weight is not used below BMI 30', () => {
+    const r = weightReference({ height_cm: 166, sex: 'female', initial_weight_kg: 70 })
+    expect('usesAdjusted' in r && r.usesAdjusted).toBe(false)
   })
 })

@@ -265,7 +265,10 @@ export function PatientPage({
             {summaryCards(data, today).map((c) => (
               <article key={c.title} className="summary-card card">
                 <h2>{c.title}</h2>
-                <p className="summary-value">{c.value}</p>
+                <p className="summary-value">
+                  {c.value}
+                  {c.aside && <span className="summary-aside">{c.aside}</span>}
+                </p>
                 <p className="muted small">{c.note}</p>
               </article>
             ))}

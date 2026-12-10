@@ -40,15 +40,19 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
       const [record, attachments] = await Promise.all([
         db
           .from('clinical_records')
-          .select('birth_date, sex, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals')
+          .select('birth_date, sex, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals, initial_weight_kg, target_weight_kg')
           .eq('patient_id', patientId)
           .maybeSingle(),
         db.from('clinical_attachments').select('id, name, storage_path, created_at').eq('patient_id', patientId).order('created_at'),
       ])
-      const r = check(record, doing) as (Omit<ClinicalRecord, 'height_cm'> & { height_cm: number | string | null }) | null
+      type Numeric = 'height_cm' | 'initial_weight_kg' | 'target_weight_kg'
+      const r = check(record, doing) as (Omit<ClinicalRecord, Numeric> & Record<Numeric, number | string | null>) | null
+      // Supabase may send numeric columns as text.
+      const num = (v: number | string | null) => (v === null || v === undefined ? null : Number(v))
       return {
-        // Supabase may send numeric columns as text.
-        record: r ? { ...r, height_cm: r.height_cm === null ? null : Number(r.height_cm) } : null,
+        record: r
+          ? { ...r, height_cm: num(r.height_cm), initial_weight_kg: num(r.initial_weight_kg), target_weight_kg: num(r.target_weight_kg) }
+          : null,
         attachments: check(attachments, doing) as ClinicalAttachment[],
       }
     },

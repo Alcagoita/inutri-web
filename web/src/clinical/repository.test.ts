@@ -34,6 +34,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
 const record: ClinicalRecord = {
   birth_date: '1984-03-12', sex: 'female', profession: null, phone: null, height_cm: 166, doctor: null, history: null,
   usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Objetivo inventado',
+  initial_weight_kg: 92.4, target_weight_kg: 80,
 }
 
 describe('supabaseClinicalRepository', () => {
@@ -46,6 +47,13 @@ describe('supabaseClinicalRepository', () => {
     expect(out.record?.height_cm).toBe(166)
     for (const t of ['clinical_records', 'clinical_attachments'])
       expect(calls).toContainEqual({ table: t, op: 'eq', args: ['patient_id', 'pat-1'] })
+  })
+
+  it('loads the initial and target weight as numbers (INU-88)', async () => {
+    const { db, calls } = fakeDb({ clinical_records: { data: { ...record, initial_weight_kg: '92.4', target_weight_kg: null } } })
+    const out = await supabaseClinicalRepository(db).load('pat-1')
+    expect(out.record).toMatchObject({ initial_weight_kg: 92.4, target_weight_kg: null })
+    expect(String(calls.find((c) => c.table === 'clinical_records' && c.op === 'select')?.args[0])).toContain('initial_weight_kg, target_weight_kg')
   })
 
   it('a patient without a record yet has none', async () => {

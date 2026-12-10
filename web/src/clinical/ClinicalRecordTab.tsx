@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { BMI_CLASS_LABEL, bmiClass, listPt, oneDecimal, weightReference } from '../needs/model'
 import { shortDate } from '../patients/model'
 import { patientHref } from '../patients/summary'
 import { PatientsError } from '../patients/repository'
@@ -9,6 +10,8 @@ import {
   age,
   checkFile,
   nameFromFile,
+  readHeight,
+  readWeight,
   recordToForm,
   validateRecord,
   type ClinicalAttachment,
@@ -41,6 +44,47 @@ export function PrivateBadge() {
       </svg>
       Privada · nunca aparece na app
     </span>
+  )
+}
+
+/**
+ * The "Peso ideal e peso ajustado" window (INU-88): worked out from what is typed in the record, before saving, to help
+ * choose the target weight. Same formulas as the "Cálculos" tab. Nothing is stored.
+ */
+export function WeightReferenceWindow({ form }: { form: Pick<RecordForm, 'height_cm' | 'sex' | 'initial_weight_kg'> }) {
+  const r = weightReference({ height_cm: readHeight(form.height_cm), sex: form.sex || null, initial_weight_kg: readWeight(form.initial_weight_kg) })
+  return (
+    <section className="card" aria-labelledby="cr-weights">
+      <h3 id="cr-weights">Peso ideal e peso ajustado</h3>
+      {'missing' in r ? (
+        <p className="muted small">Para calcular, falta preencher {listPt(r.missing)}.</p>
+      ) : (
+        <>
+          <dl className="needs-results">
+            <div>
+              <dt>Peso ideal (IMC 22)</dt>
+              <dd>{oneDecimal(r.ideal)} kg</dd>
+            </div>
+            <div>
+              <dt>Intervalo saudável (IMC 18,5–24,9)</dt>
+              <dd>
+                {oneDecimal(r.range[0])}–{oneDecimal(r.range[1])} kg
+              </dd>
+            </div>
+            <div>
+              <dt>Peso ajustado (25%)</dt>
+              <dd>
+                {oneDecimal(r.adjusted)} kg · {r.usesAdjusted ? 'usado (IMC ≥ 30)' : 'não usado (IMC abaixo de 30)'}
+              </dd>
+            </div>
+          </dl>
+          <p className="muted small">
+            IMC com o peso inicial: {oneDecimal(r.bmi)} kg/m² · {BMI_CLASS_LABEL[bmiClass(r.bmi)]}. Valores de referência, iguais aos do
+            separador Cálculos.
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -214,6 +258,16 @@ export function ClinicalRecordTab({
                 {fieldError('height_cm')}
               </div>
               <div className="field">
+                <label htmlFor="cr-initial_weight_kg">Peso inicial (kg)</label>
+                <input inputMode="decimal" {...field('initial_weight_kg')} />
+                {fieldError('initial_weight_kg')}
+              </div>
+              <div className="field">
+                <label htmlFor="cr-target_weight_kg">Peso objetivo (kg)</label>
+                <input inputMode="decimal" {...field('target_weight_kg')} />
+                {fieldError('target_weight_kg')}
+              </div>
+              <div className="field">
                 <label htmlFor="cr-doctor">Médico que acompanha</label>
                 <input {...field('doctor')} />
               </div>
@@ -242,6 +296,8 @@ export function ClinicalRecordTab({
         </form>
 
         <div className="clinical-side">
+          <WeightReferenceWindow form={form} />
+
           <section className="card" aria-labelledby="cr-notes">
             <h3 id="cr-notes">Notas de consulta</h3>
             <p className="muted small">
