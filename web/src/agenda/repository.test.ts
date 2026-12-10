@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
 import { supabaseAgendaRepository } from './repository'
 import type { AppointmentDraft } from './model'
@@ -6,9 +6,13 @@ import type { AppointmentDraft } from './model'
 type Call = { table: string; op: string; args: unknown[] }
 
 // A small stand-in for the Supabase client: records calls, answers per table. Made-up data only.
-function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {}) {
+function fakeDb(
+  answers: Record<string, { data?: unknown; error?: unknown }> = {},
+  invoke: (name: string, options: unknown) => Promise<{ data: unknown; error: unknown }> = async () => ({ data: null, error: null }),
+) {
   const calls: Call[] = []
   const db = {
+    functions: { invoke: vi.fn(invoke) },
     auth: { getUser: async () => ({ data: { user: { id: 'prof-1' } }, error: null }) },
     from(table: string) {
       const chain: Record<string, unknown> = {}
@@ -92,6 +96,82 @@ describe('supabaseAgendaRepository', () => {
     const { db } = fakeDb({ appointments: { error: { code: '23P01', message: 'conflicting key value' } } })
     await expect(supabaseAgendaRepository(db).book(draft)).rejects.toEqual(
       new PatientsError('Já tem uma consulta a essa hora. Escolha outra hora.'),
+    )
+  })
+
+  it('reads the requests from the app that have not ended, whatever their day', async () => {
+    const { db, calls } = fakeDb({ appointments: { data: [{ ...draft, id: 'r1', price_eur: '40.00', status: 'requested' }] } })
+    const data = await supabaseAgendaRepository(db).load('2026-12-14T00:00:00.000Z', '2026-12-15T00:00:00.000Z')
+    expect(data.requests[0]).toMatchObject({ id: 'r1', price_eur: 40 })
+    const eqs = calls.filter((c) => c.table === 'appointments' && c.op === 'eq').map((c) => c.args)
+    expect(eqs).toEqual([['status', 'requested'], ['origin', 'app']])
+    expect(calls.find((c) => c.table === 'appointments' && c.op === 'gt')?.args[0]).toBe('ends_at')
+  })
+
+  it('reads the periods with their types, in HH:MM', async () => {
+    const { db } = fakeDb({
+      availability: {
+        data: [{
+          id: 'av1', location_id: 'l1', on_date: null, weekday: 0, valid_from: '2026-12-14', valid_until: null,
+          starts_at: '09:00:00', ends_at: '13:00:00', availability_consult_types: [{ consult_type_id: 't1' }, { consult_type_id: 't2' }],
+        }],
+      },
+    })
+    expect(await supabaseAgendaRepository(db).periods()).toEqual([{
+      id: 'av1', location_id: 'l1', on_date: null, weekday: 0, valid_from: '2026-12-14', valid_until: null,
+      starts_at: '09:00', ends_at: '13:00', consult_type_ids: ['t1', 't2'],
+    }])
+  })
+
+  const period = {
+    location_id: 'l1', on_date: null, weekday: 2, valid_from: '2026-12-14', valid_until: null,
+    starts_at: '09:00', ends_at: '13:00', consult_type_ids: ['t1', 't2'],
+  }
+
+  it('opens a period with her id and its types, and closes it by id', async () => {
+    const { db, calls } = fakeDb()
+    const repo = supabaseAgendaRepository(db)
+    await repo.savePeriod(period)
+    await repo.removePeriod('av9')
+    const inserts = calls.filter((c) => c.op === 'insert')
+    const { consult_type_ids: _types, ...row } = period
+    expect(inserts[0].table).toBe('availability')
+    expect(inserts[0].args[0]).toEqual({ ...row, id: expect.any(String), professional_id: 'prof-1' })
+    const id = (inserts[0].args[0] as { id: string }).id
+    expect(inserts[1]).toEqual({
+      table: 'availability_consult_types', op: 'insert',
+      args: [[{ availability_id: id, consult_type_id: 't1' }, { availability_id: id, consult_type_id: 't2' }]],
+    })
+    expect(calls.filter((c) => c.op === 'delete').map((c) => c.table)).toEqual(['availability'])
+    expect(calls.filter((c) => c.op === 'eq').at(-1)?.args).toEqual(['id', 'av9'])
+  })
+
+  it('takes the period away again when its types cannot be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { db, calls } = fakeDb({ availability_consult_types: { error: { code: '42501' } } })
+    await expect(supabaseAgendaRepository(db).savePeriod(period)).rejects.toEqual(
+      new PatientsError('A sessão terminou ou não tem acesso. Entre de novo.'),
+    )
+    const id = (calls.find((c) => c.op === 'insert')?.args[0] as { id: string }).id
+    expect(calls.filter((c) => c.op === 'delete').map((c) => c.table)).toEqual(['availability'])
+    expect(calls.filter((c) => c.op === 'eq').at(-1)?.args).toEqual(['id', id])
+  })
+
+  it('decides through the server function in the EU, and says whether the email left', async () => {
+    const { db } = fakeDb({}, async () => ({ data: { ok: true, emailSent: false }, error: null }))
+    expect(await supabaseAgendaRepository(db).decide('r1', 'declined', 'Nesse dia não posso.')).toEqual({ emailSent: false })
+    expect(db.functions.invoke).toHaveBeenCalledWith('decide-appointment', {
+      body: { appointmentId: 'r1', decision: 'declined', message: 'Nesse dia não posso.' },
+      region: 'eu-west-1',
+    })
+  })
+
+  it("explains the server function's refusal", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const refused = new FunctionsHttpError(new Response(JSON.stringify({ ok: false, code: 'not_requested' }), { status: 409 }))
+    const { db } = fakeDb({}, async () => ({ data: null, error: refused }))
+    await expect(supabaseAgendaRepository(db).decide('r1', 'confirmed', null)).rejects.toEqual(
+      new PatientsError('Este pedido já não está à espera: a paciente cancelou-o ou já foi decidido.'),
     )
   })
 })

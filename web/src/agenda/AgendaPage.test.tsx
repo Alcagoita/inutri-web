@@ -179,6 +179,26 @@ describe('requests from the app (INU-96)', () => {
   })
 })
 
+describe('approving a request (INU-96)', () => {
+  it('approves from the agenda card, without a message', async () => {
+    const data = sample()
+    const request: Appointment = {
+      id: 'r2', patient_id: 'p1', consult_type_id: 't2', location_id: 'l1',
+      starts_at: '2026-12-14T15:00:00.000Z', ends_at: '2026-12-14T15:30:00.000Z', price_eur: 40, status: 'requested',
+    }
+    data.appointments.push(request)
+    data.requests = [request]
+    const repo = fakeRepository(data)
+    render(<AgendaPage repository={repo} today={TODAY} />)
+    const card = await screen.findByRole('listitem', { name: '15:00 Ana Exemplo' })
+    expect(within(card).getByText('Pedido')).toBeInTheDocument()
+    await userEvent.click(within(card).getByRole('button', { name: 'Aprovar' }))
+    expect(repo.decide).toHaveBeenCalledWith('r2', 'confirmed', null)
+    expect(await screen.findByRole('status')).toHaveTextContent('Consulta confirmada. A paciente é avisada na app e por email.')
+    expect(within(screen.getByRole('listitem', { name: '15:00 Ana Exemplo' })).queryByText('Pedido')).not.toBeInTheDocument()
+  })
+})
+
 describe('AgendaSettings', () => {
   it('creates a consult type and archives it', async () => {
     const repo = fakeRepository()
@@ -222,6 +242,7 @@ describe('readSection', () => {
     expect(readSection('', false)).toBe('agenda')
     expect(readSection('#/', false)).toBe('agenda')
     expect(readSection('#/agenda/definicoes', false)).toBe('agenda')
+    expect(readSection('#/agenda/horarios', false)).toBe('agenda')
     expect(readSection('#/pacientes', false)).toBe('pacientes')
     expect(readSection('#/pacientes/p1/plano', true)).toBe('pacientes')
     expect(readSection('#/reports', false)).toBe('reports')
