@@ -6,6 +6,7 @@ import {
   refreshFromCalculations,
   type SheetMeal,
 } from './model'
+import { TimeField } from '../time/TimeField'
 
 /**
  * The "Plano da paciente" window (INU-79, INU-82), next to the calculations: per meal, the time, the text the
@@ -41,12 +42,11 @@ export function PatientPlan({
                 <h4>{name}</h4>
                 <div className="field">
                   <label htmlFor={`time-${m.key}`}>Hora</label>
-                  <input
+                  <TimeField
                     id={`time-${m.key}`}
-                    type="time"
                     aria-label={`Hora de ${name}`}
                     value={m.time ?? ''}
-                    onChange={(e) => onChange(m.key, (x) => ({ ...x, time: e.target.value }))}
+                    onChange={(time) => onChange(m.key, (x) => ({ ...x, time }))}
                   />
                 </div>
               </div>

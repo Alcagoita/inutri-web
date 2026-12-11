@@ -544,3 +544,19 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .profile-form p { margin: 0; }
 .profile-form input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
 .topbar-user a { color: inherit; }
+
+/* Time field (INU-107): a list every 30 minutes under the input. */
+.time-field { position: relative; display: flex; flex-direction: column; }
+.time-field input { width: 100%; box-sizing: border-box; }
+.time-list {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 20;
+  min-width: 100%; max-height: 220px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(46, 42, 38, 0.12);
+}
+.time-list[hidden] { display: none; }
+.time-list li { padding: 7px 12px; border-radius: 8px; font-size: 14px; color: var(--seed); cursor: pointer; font-variant-numeric: tabular-nums; }
+.time-list li[aria-selected='true'] { background: var(--light-green); }
+.time-list li.current { color: var(--rind); font-weight: 600; }
+.patient-meal-head .time-field { width: 96px; }
