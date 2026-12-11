@@ -21,6 +21,10 @@ export interface ClinicalRecord {
   habits: string | null
   weight_history: string | null
   goals: string | null
+  /** In kg, 20 to 400, one decimal (INU-86). */
+  initial_weight_kg: number | null
+  /** In kg, 20 to 400, one decimal (INU-86). Also shown on the summary, website only. */
+  target_weight_kg: number | null
 }
 
 export interface ClinicalAttachment {
@@ -46,10 +50,17 @@ export const TEXT_FIELDS = [
 
 type TextKey = (typeof TEXT_FIELDS)[number]['key']
 
-export type RecordForm = { name: string; birth_date: string; sex: '' | Sex; profession: string; phone: string; height_cm: string; doctor: string } & Record<
-  TextKey,
-  string
->
+export type RecordForm = {
+  name: string
+  birth_date: string
+  sex: '' | Sex
+  profession: string
+  phone: string
+  height_cm: string
+  doctor: string
+  initial_weight_kg: string
+  target_weight_kg: string
+} & Record<TextKey, string>
 
 export type RecordErrors = Partial<Record<keyof RecordForm, string>>
 
@@ -65,6 +76,8 @@ export function recordToForm(name: string, record: ClinicalRecord | null): Recor
     phone: r?.phone ?? '',
     height_cm: r?.height_cm != null ? typed(r.height_cm) : '',
     doctor: r?.doctor ?? '',
+    initial_weight_kg: r?.initial_weight_kg != null ? typed(r.initial_weight_kg) : '',
+    target_weight_kg: r?.target_weight_kg != null ? typed(r.target_weight_kg) : '',
     history: r?.history ?? '',
     usual_medication: r?.usual_medication ?? '',
     allergies: r?.allergies ?? '',
@@ -78,9 +91,25 @@ export function recordToForm(name: string, record: ClinicalRecord | null): Recor
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const blank = (t: string) => t.trim() || null
 
+/** A height in cm as typed ("166" or "166,5"), 50 to 250; null when blank or not valid. */
+export function readHeight(text: string): number | null {
+  const t = text.trim().replace(',', '.')
+  const n = /^\d{2,3}(\.\d)?$/.test(t) ? Number(t) : null
+  return n !== null && n >= 50 && n <= 250 ? n : null
+}
+
+/** A weight in kg as typed ("72" or "72,5"), 20 to 400; null when blank or not valid. */
+export function readWeight(text: string): number | null {
+  const t = text.trim().replace(',', '.')
+  const n = /^\d{2,3}(\.\d)?$/.test(t) ? Number(t) : null
+  return n !== null && n >= 20 && n <= 400 ? n : null
+}
+
+const WEIGHT_ERROR = 'Peso em kg, entre 20 e 400 (por exemplo 72,5).'
+
 /**
  * Checks the record: the name is required; everything else is optional. A birth date is in the past, a height is in
- * centimetres (50 to 250, one decimal), a phone has digits, spaces, "+", "(", ")" or "-".
+ * centimetres (50 to 250, one decimal), the initial and target weight in kg (20 to 400, one decimal), a phone has digits, spaces, "+", "(", ")" or "-".
  */
 export function validateRecord(form: RecordForm, today: string): { name: string; record: ClinicalRecord } | { errors: RecordErrors } {
   const errors: RecordErrors = {}
@@ -89,12 +118,12 @@ export function validateRecord(form: RecordForm, today: string): { name: string;
     if (!DATE.test(form.birth_date)) errors.birth_date = 'Data inválida.'
     else if (form.birth_date >= today || form.birth_date < '1900-01-01') errors.birth_date = 'A data de nascimento tem de ser no passado.'
   }
-  let height: number | null = null
-  if (form.height_cm.trim()) {
-    const t = form.height_cm.trim().replace(',', '.')
-    height = /^\d{2,3}(\.\d)?$/.test(t) ? Number(t) : null
-    if (height === null || height < 50 || height > 250) errors.height_cm = 'Altura em centímetros, entre 50 e 250 (por exemplo 166).'
-  }
+  const height = readHeight(form.height_cm)
+  if (form.height_cm.trim() && height === null) errors.height_cm = 'Altura em centímetros, entre 50 e 250 (por exemplo 166).'
+  const initial = readWeight(form.initial_weight_kg)
+  if (form.initial_weight_kg.trim() && initial === null) errors.initial_weight_kg = WEIGHT_ERROR
+  const target = readWeight(form.target_weight_kg)
+  if (form.target_weight_kg.trim() && target === null) errors.target_weight_kg = WEIGHT_ERROR
   if (form.phone.trim() && !/^[+\d\s()-]{6,20}$/.test(form.phone.trim())) errors.phone = 'Só números, espaços e + ( ) -.'
   if (Object.keys(errors).length) return { errors }
   const record: ClinicalRecord = {
@@ -111,6 +140,8 @@ export function validateRecord(form: RecordForm, today: string): { name: string;
     habits: blank(form.habits),
     weight_history: blank(form.weight_history),
     goals: blank(form.goals),
+    initial_weight_kg: initial,
+    target_weight_kg: target,
   }
   return { name: form.name.trim(), record }
 }

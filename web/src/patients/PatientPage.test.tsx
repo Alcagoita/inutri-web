@@ -86,6 +86,13 @@ describe('patient page', () => {
     expect(summary.getByText('Semana 12')).toBeInTheDocument()
   })
 
+  it('shows the target weight next to the current weight (INU-88)', async () => {
+    render(<PatientPage id="p1" tab="resumo" repository={fakeRepository({ ...active(), target_weight_kg: 78 }).repo} today={TODAY} />)
+    const summary = within(await screen.findByRole('region', { name: 'Resumo' }))
+    expect(summary.getByText('86,1 kg')).toBeInTheDocument()
+    expect(summary.getByText('Objetivo 78,0 kg')).toBeInTheDocument()
+  })
+
   it('works for a patient without the app and without an email', async () => {
     render(<PatientPage id="p3" tab="resumo" repository={fakeRepository(noApp()).repo} today={TODAY} />)
     expect(await screen.findByRole('heading', { name: 'Gil Matos' })).toBeInTheDocument()

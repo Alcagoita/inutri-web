@@ -176,7 +176,7 @@ export function AgendaSettings({ repository }: { repository: AgendaRepository | 
                 Novo local
               </button>
             </div>
-            <p className="muted small">No online, cole o link da sua sala de videochamada. A inutri não cria links.</p>
+            <p className="muted small">Para consultas online, cole o link da sua sala de videochamada (por exemplo, Google Meet ou Zoom).</p>
             {data.locations.length === 0 && <p className="muted small">Ainda não há locais.</p>}
             <ul className="settings-list">
               {data.locations.map((l) => (

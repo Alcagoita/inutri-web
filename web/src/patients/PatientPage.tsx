@@ -18,6 +18,7 @@ import { NeedsTab } from '../needs/NeedsTab'
 import { ConsultsTab } from '../consults/ConsultsTab'
 import type { ConsultRepository } from '../consults/repository'
 import type { NeedsRepository } from '../needs/repository'
+import type { ProfileRepository } from '../profile/repository'
 import {
   TABS,
   patientHref,
@@ -48,6 +49,7 @@ export function PatientPage({
   consent = null,
   dataRequests = null,
   professional = null,
+  profile = null,
   today = lisbonToday(),
 }: {
   id: string
@@ -71,6 +73,8 @@ export function PatientPage({
   dataRequests?: DataRequestsRepository | null
   /** The signed-in professional's name, for the printed plan (INU-52). */
   professional?: string | null
+  /** Her licence number, phone and email, for the plan PDF (INU-83). */
+  profile?: ProfileRepository | null
   today?: string
 }) {
   const [data, setData] = useState<PatientPageData | null | undefined>(undefined)
@@ -265,7 +269,10 @@ export function PatientPage({
             {summaryCards(data, today).map((c) => (
               <article key={c.title} className="summary-card card">
                 <h2>{c.title}</h2>
-                <p className="summary-value">{c.value}</p>
+                <p className="summary-value">
+                  {c.value}
+                  {c.aside && <span className="summary-aside">{c.aside}</span>}
+                </p>
                 <p className="muted small">{c.note}</p>
               </article>
             ))}
@@ -280,6 +287,7 @@ export function PatientPage({
             today={today}
             professional={professional}
             needs={needs}
+            profile={profile}
             onSaved={() => void load()}
           />
         ) : (

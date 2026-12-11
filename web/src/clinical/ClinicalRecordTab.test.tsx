@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ClinicalRecordTab } from './ClinicalRecordTab'
 import type { ClinicalAttachment, ClinicalRecord } from './model'
@@ -60,6 +60,47 @@ describe('ClinicalRecordTab', () => {
     await user.type(await screen.findByLabelText('Altura (cm)'), '1,78')
     await user.click(screen.getByRole('button', { name: 'Guardar ficha' }))
     expect(screen.getByText('Altura em centímetros, entre 50 e 250 (por exemplo 166).')).toBeInTheDocument()
+    expect(calls).toEqual([])
+  })
+
+  it('saves the initial and target weight, and the window works out the ideal and adjusted weight (INU-88)', async () => {
+    const user = userEvent.setup()
+    const { repo, calls } = fakeRepository()
+    render(<ClinicalRecordTab patient={gil} repository={repo} today={TODAY} />)
+    const window = within(await screen.findByRole('region', { name: 'Peso ideal e peso ajustado' }))
+    expect(window.getByText('Para calcular, falta preencher a altura, o género e o peso inicial.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Altura (cm)'), '166')
+    await user.selectOptions(screen.getByLabelText('Género'), 'Feminino')
+    expect(window.getByText('Para calcular, falta preencher o peso inicial.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Peso inicial (kg)'), '90')
+    expect(window.getByText('60,6 kg')).toBeInTheDocument()
+    expect(window.getByText('51,0–68,6 kg')).toBeInTheDocument()
+    expect(window.getByText('68,0 kg · usado (IMC ≥ 30)')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Peso objetivo (kg)'), '72,5')
+    await user.click(screen.getByRole('button', { name: 'Guardar ficha' }))
+    expect(calls[0]).toEqual(['saveRecord', 'pat-3', 'Gil Matos', expect.objectContaining({ initial_weight_kg: 90, target_weight_kg: 72.5 })])
+  })
+
+  it('fills both weights from the saved record', async () => {
+    const { repo } = fakeRepository({
+      birth_date: null, sex: 'male', profession: null, phone: null, height_cm: 178, doctor: null, history: null, usual_medication: null,
+      allergies: null, lab_results: null, habits: null, weight_history: null, goals: null, initial_weight_kg: 84.2, target_weight_kg: 78,
+    })
+    render(<ClinicalRecordTab patient={gil} repository={repo} today={TODAY} />)
+    expect(await screen.findByLabelText('Peso inicial (kg)')).toHaveValue('84,2')
+    expect(screen.getByLabelText('Peso objetivo (kg)')).toHaveValue('78')
+    expect(screen.getByText('69,7 kg')).toBeInTheDocument()
+  })
+
+  it('does not save a weight outside 20 to 400 kg', async () => {
+    const user = userEvent.setup()
+    const { repo, calls } = fakeRepository()
+    render(<ClinicalRecordTab patient={gil} repository={repo} today={TODAY} />)
+    await user.type(await screen.findByLabelText('Peso objetivo (kg)'), '7250')
+    await user.click(screen.getByRole('button', { name: 'Guardar ficha' }))
+    expect(screen.getByText('Peso em kg, entre 20 e 400 (por exemplo 72,5).')).toBeInTheDocument()
     expect(calls).toEqual([])
   })
 

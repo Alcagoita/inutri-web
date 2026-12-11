@@ -4,6 +4,8 @@ import {
   checkFile,
   downloadName,
   nameFromFile,
+  readHeight,
+  readWeight,
   recordToForm,
   validateRecord,
   type RecordForm,
@@ -22,8 +24,9 @@ describe('the record', () => {
     const f = recordToForm('Ana Martins', {
       birth_date: '1984-03-12', sex: 'female', profession: 'Professora', phone: null, height_cm: 166.5, doctor: null, history: null,
       usual_medication: null, allergies: 'Nenhuma conhecida', lab_results: null, habits: null, weight_history: null, goals: null,
+      initial_weight_kg: 92.4, target_weight_kg: 80,
     })
-    expect(f).toMatchObject({ birth_date: '1984-03-12', sex: 'female', height_cm: '166,5', allergies: 'Nenhuma conhecida', phone: '' })
+    expect(f).toMatchObject({ birth_date: '1984-03-12', sex: 'female', height_cm: '166,5', allergies: 'Nenhuma conhecida', phone: '', initial_weight_kg: '92,4', target_weight_kg: '80' })
   })
 
   it('saves trimmed values; empty fields become empty in the database', () => {
@@ -33,8 +36,34 @@ describe('the record', () => {
       record: {
         birth_date: null, sex: null, profession: null, phone: '+351 900 000 000', height_cm: 166, doctor: null, history: null,
         usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Caminhar mais',
+        initial_weight_kg: null, target_weight_kg: null,
       },
     })
+  })
+
+  it('saves the initial and target weight in kg, with a comma or a point (INU-88)', () => {
+    const result = validateRecord(form({ initial_weight_kg: '92,4', target_weight_kg: ' 80.0 ' }), TODAY)
+    expect('record' in result && result.record).toMatchObject({ initial_weight_kg: 92.4, target_weight_kg: 80 })
+  })
+
+  it('refuses a weight outside 20 to 400 kg, in grams or with two decimals (INU-88)', () => {
+    for (const typed of ['15', '401', '72500', '72,55', 'setenta']) {
+      const result = validateRecord(form({ initial_weight_kg: typed, target_weight_kg: typed }), TODAY)
+      expect('errors' in result && result.errors).toEqual({
+        initial_weight_kg: 'Peso em kg, entre 20 e 400 (por exemplo 72,5).',
+        target_weight_kg: 'Peso em kg, entre 20 e 400 (por exemplo 72,5).',
+      })
+    }
+  })
+
+  it('reads a height and a weight as typed, or nothing when blank or not valid', () => {
+    expect(readHeight('166,5')).toBe(166.5)
+    expect(readHeight('1,66')).toBeNull()
+    expect(readHeight('')).toBeNull()
+    expect(readWeight('20')).toBe(20)
+    expect(readWeight('400')).toBe(400)
+    expect(readWeight('19,9')).toBeNull()
+    expect(readWeight(' ')).toBeNull()
   })
 
   it('keeps the sex chosen (INU-77)', () => {

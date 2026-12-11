@@ -1,7 +1,8 @@
-// The printable plan (INU-52): what goes on paper or in the PDF, built from the sheet. Pure, so it can be tested
-// without a browser. Made-up data only in tests. Only the plan and the patient's name: never the clinical record.
+// The plan PDF (INU-52; the patient plan since INU-82; the "Plano alimentar" design since INU-83): what goes on paper
+// or in the PDF, built from the sheet. Pure, so it can be tested without a browser. Made-up data only in tests.
+// Only the patient plan, the patient's name and the next consult: never the calculations, values per food or the
+// clinical record.
 import { INSA_SOURCE } from '../foods/insa'
-import { shortDate } from '../patients/model'
 import { mealValuesLabel, patientText, timeLabel, usesInsa, type Sheet } from './model'
 
 /** A meal of the patient plan (INU-82): never the calculations, never values per food. */
@@ -16,16 +17,26 @@ export interface PrintMeal {
   values: string | null
 }
 
+/** Who signs the plan: her name and the contacts from her profile (INU-82). Missing ones are left out. */
+export interface PrintProfessional {
+  name: string | null
+  license_number?: string | null
+  phone?: string | null
+  email?: string | null
+}
+
 export interface PrintPlan {
-  title: string
   patient: string
-  /** "1 dez 2026 a 28 dez 2026" */
-  period: string
+  /** The day the plan is printed: "4 de dezembro de 2026". */
+  date: string
+  /** "15 de janeiro de 2027", or null when there is no consult booked from today on. */
+  nextConsult: string | null
   meals: PrintMeal[]
   note: string | null
-  professional: string | null
-  /** "4 de dezembro de 2026" */
-  date: string
+  /** Her name in text, until the signature image arrives. */
+  signature: string | null
+  /** The footer on every page: name, licence number, phone and email. */
+  footer: string
   source: string | null
 }
 
@@ -39,14 +50,30 @@ export function longDate(date: string): string {
   return LONG.format(new Date(`${date}T00:00:00Z`))
 }
 
+const clean = (value: string | null | undefined) => value?.trim() || null
+
+/** "Dra. Teste · Cédula profissional 0000N · 910 000 000 · teste@example.com", without the missing parts. */
+export function footerLine(professional: PrintProfessional | null): string {
+  const license = clean(professional?.license_number)
+  return [
+    clean(professional?.name) ?? 'Nutricionista',
+    license && `Cédula profissional ${license}`,
+    clean(professional?.phone),
+    clean(professional?.email),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /**
- * Builds the printed plan from the patient plan on the sheet (draft or published, any app status): per meal, the
- * time, the text and, when shown, the meal's totals. Meals without a name or a text are left out.
+ * Builds the plan PDF from the patient plan on the sheet (draft or published, any app status): a cover, "O teu dia"
+ * with one card per meal (time, name, text and, when shown, the meal's totals) and her note at the end. Meals
+ * without a name or a text are left out.
  */
 export function printPlan(
   sheet: Sheet,
-  patient: { name: string },
-  professional: string | null,
+  patient: { name: string; next_consult_date?: string | null },
+  professional: PrintProfessional | null,
   today: string,
 ): PrintPlan {
   const meals = sheet.meals
@@ -61,15 +88,16 @@ export function printPlan(
       values: m.show_nutrition === false ? null : mealValuesLabel(m),
     }))
     .filter((m) => m.name && m.lines.length > 0)
-  const sameYear = sheet.start_date.slice(0, 4) === sheet.end_date.slice(0, 4)
+  const next = patient.next_consult_date
   return {
-    title: `Plano alimentar de ${patient.name.trim()}`,
     patient: patient.name.trim(),
-    period: `${shortDate(sheet.start_date, !sameYear)} a ${shortDate(sheet.end_date, true)}`,
+    date: longDate(today),
+    // A past consult is not the next one.
+    nextConsult: next && next >= today ? longDate(next) : null,
     meals,
     note: sheet.note.trim() || null,
-    professional: professional?.trim() || null,
-    date: longDate(today),
+    signature: clean(professional?.name),
+    footer: footerLine(professional),
     // The source line goes with the values: only when a meal whose values are shown uses an INSA food.
     source: usesInsa(sheet.meals.filter((m) => m.show_nutrition !== false && m.name.trim())) ? INSA_SOURCE : null,
   }

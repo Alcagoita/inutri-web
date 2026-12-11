@@ -26,6 +26,7 @@ import {
 import type { AgendaData, AgendaRepository } from './repository'
 import { HOURS_HREF } from './OpenHoursPage'
 import { MESSAGE_MAX, type Decision } from '../../../supabase/functions/_shared/appointments'
+import { TimeField } from '../time/TimeField'
 
 export const SETTINGS_HREF = '#/agenda/definicoes'
 
@@ -389,7 +390,7 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
             </div>
             <div className="field">
               <label htmlFor="appointment-time">Hora</label>
-              <input id="appointment-time" type="time" step={300} value={form.time} onChange={set('time')} aria-invalid={!!errors.time} />
+              <TimeField id="appointment-time" value={form.time} onChange={(time) => setForm((f) => (f ? { ...f, time } : f))} invalid={!!errors.time} />
               {errors.time && <span className="field-error">{errors.time}</span>}
             </div>
           </div>

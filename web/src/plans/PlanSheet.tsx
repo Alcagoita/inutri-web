@@ -31,7 +31,9 @@ import {
 } from './model'
 import type { PlanRepository } from './repository'
 import { PlanPrint } from './PlanPrint'
-import { printPlan } from './print'
+import { printPlan, type PrintProfessional } from './print'
+import type { Profile } from '../profile/model'
+import type { ProfileRepository } from '../profile/repository'
 import { shortDate } from '../patients/model'
 import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
@@ -104,16 +106,19 @@ export function PlanSheet({
   onSaved,
   professional = null,
   needs = null,
+  profile = null,
 }: {
-  patient: { id: string; name: string; on_glp1: boolean; first_consult_date: string }
+  patient: { id: string; name: string; on_glp1: boolean; first_consult_date: string; next_consult_date?: string | null }
   repository: PlanRepository
   today: string
-  /** Her name, printed under the signature line (INU-52). */
+  /** Her name, signed in text on the PDF (INU-52), when her profile is not loaded. */
   professional?: string | null
   /** Called after a save, so the page header shows the new dates. */
   onSaved?: () => void
   /** The calculations: the targets of the last one sit at the top of the sheet, next to its sums (INU-85). */
   needs?: NeedsRepository | null
+  /** Her licence number, phone and email, for the foot of every page of the PDF (INU-83). */
+  profile?: ProfileRepository | null
 }) {
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [versions, setVersions] = useState<PlanVersion[]>([])
@@ -128,6 +133,7 @@ export function PlanSheet({
   // undefined while loading or without the repository; null when there is no calculation yet.
   const [assessment, setAssessment] = useState<Assessment | null | undefined>(undefined)
   const [needsError, setNeedsError] = useState<string | null>(null)
+  const [contacts, setContacts] = useState<Profile | null>(null)
 
   const open = useCallback(
     async (plan: Plan, all: PlanVersion[]) => {
@@ -173,6 +179,19 @@ export function PlanSheet({
       .then(setAssessment)
       .catch((e) => setNeedsError(message(e)))
   }, [needs, patient.id])
+
+  useEffect(() => {
+    if (!profile) return
+    // Without her profile the PDF still prints, with the name she signed in with.
+    profile
+      .load()
+      .then(setContacts)
+      .catch(() => setContacts(null))
+  }, [profile])
+
+  const signer: PrintProfessional = contacts
+    ? { name: contacts.name || professional, license_number: contacts.license_number, phone: contacts.phone, email: contacts.email }
+    : { name: professional }
 
   const planVersions = useMemo(() => versions.filter((v) => v.plan_id === planId), [versions, planId])
   const others = useMemo(() => (plans ?? []).filter((p) => p.id !== planId), [plans, planId])
@@ -250,7 +269,7 @@ export function PlanSheet({
 
   return (
     <section className="plan" aria-label="Plano">
-      {sheet && <PlanPrint plan={printPlan(sheet, patient, professional, today)} />}
+      {sheet && <PlanPrint plan={printPlan(sheet, patient, signer, today)} />}
       <div className="plan-head">
         <div>
           <h2>Plano de {patient.name}</h2>

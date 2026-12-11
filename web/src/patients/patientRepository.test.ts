@@ -38,6 +38,22 @@ describe('supabasePatientRepository', () => {
     expect(calls).toContainEqual({ table: 'doses', op: 'limit', args: [1] })
   })
 
+  it('reads only the target weight from her clinical record, as a number (INU-88)', async () => {
+    const { db, calls } = fakeDb({
+      patients: { data: { id: 'p1', name: 'Ana Martins', status: 'no_app' } },
+      clinical_records: { data: { target_weight_kg: '78.0' } },
+    })
+    const data = await supabasePatientRepository(db).load('p1')
+    expect(data?.target_weight_kg).toBe(78)
+    expect(calls).toContainEqual({ table: 'clinical_records', op: 'select', args: ['target_weight_kg'] })
+    expect(calls).toContainEqual({ table: 'clinical_records', op: 'eq', args: ['patient_id', 'p1'] })
+  })
+
+  it('without a clinical record there is no target weight', async () => {
+    const { db } = fakeDb({ patients: { data: { id: 'p1', name: 'Ana Martins', status: 'no_app' } }, clinical_records: { data: null } })
+    expect((await supabasePatientRepository(db).load('p1'))?.target_weight_kg).toBeNull()
+  })
+
   it('a patient that is not hers is null', async () => {
     const { db } = fakeDb({})
     expect(await supabasePatientRepository(db).load('x')).toBeNull()
