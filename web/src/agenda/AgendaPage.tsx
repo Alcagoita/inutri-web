@@ -6,10 +6,13 @@ import {
   appointmentsOn,
   consultsHref,
   dayLabel,
+  decisionNotice,
   durationLabel,
+  lisbonInstant,
   lisbonParts,
   locationLabel,
   minutesBetween,
+  pendingRequests,
   priceLabel,
   stepDate,
   validateAppointment,
@@ -21,6 +24,8 @@ import {
   type AppointmentForm,
 } from './model'
 import type { AgendaData, AgendaRepository } from './repository'
+import { HOURS_HREF } from './OpenHoursPage'
+import { MESSAGE_MAX, type Decision } from '../../../supabase/functions/_shared/appointments'
 import { TimeField } from '../time/TimeField'
 
 export const SETTINGS_HREF = '#/agenda/definicoes'
@@ -40,6 +45,7 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
   const [form, setForm] = useState<AppointmentForm | null>(null)
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({})
   const [cancelling, setCancelling] = useState<string | null>(null)
+  const [declining, setDeclining] = useState<{ id: string; where: string; text: string } | null>(null)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -64,6 +70,8 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
   const locations = data?.locations ?? []
   const patients = data?.patients ?? []
   const appointments = data?.appointments ?? []
+  // The repository reads only requests that have not ended; here, from the start of today, so tests stay fixed.
+  const requests = pendingRequests(data?.requests ?? [], new Date(lisbonInstant(today, '00:00')))
   const ready = types.some((t) => t.active) && locations.some((l) => l.active)
 
   function open(next: Editing) {
@@ -122,6 +130,59 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
     if (ok) setCancelling(null)
   }
 
+  async function onDecide(id: string, decision: Decision) {
+    if (!repository) return
+    setBusy(true)
+    try {
+      const text = decision === 'declined' ? declining?.text.trim() || null : null
+      const { emailSent } = await repository.decide(id, decision, text)
+      setNotice({ text: decisionNotice(decision, emailSent) })
+      setDeclining(null)
+      await reload()
+    } catch (e) {
+      setNotice({ text: message(e), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Approve, or decline with an optional message that only the app shows. */
+  function decide(a: Appointment, where: string) {
+    if (declining?.id === a.id && declining.where === where)
+      return (
+        <div className="decline">
+          <div className="field">
+            <label htmlFor={`decline-${where}-${a.id}`}>Mensagem para a paciente (opcional, só aparece na app)</label>
+            <textarea
+              id={`decline-${where}-${a.id}`}
+              rows={2}
+              maxLength={MESSAGE_MAX}
+              value={declining.text}
+              onChange={(e) => setDeclining({ ...declining, text: e.target.value })}
+            />
+          </div>
+          <div className="form-actions">
+            <button type="button" className="button secondary" onClick={() => void onDecide(a.id, 'declined')} disabled={busy}>
+              Recusar o pedido
+            </button>
+            <button type="button" className="link" onClick={() => setDeclining(null)} disabled={busy}>
+              Não
+            </button>
+          </div>
+        </div>
+      )
+    return (
+      <>
+        <button type="button" className="button" onClick={() => void onDecide(a.id, 'confirmed')} disabled={busy}>
+          Aprovar
+        </button>
+        <button type="button" className="button secondary" onClick={() => (setDeclining({ id: a.id, where, text: '' }), setCancelling(null))} disabled={busy}>
+          Recusar
+        </button>
+      </>
+    )
+  }
+
   const set = (field: keyof AppointmentForm) => (e: { target: { value: string } }) =>
     setForm((f) => (f ? { ...f, [field]: e.target.value } : f))
 
@@ -158,6 +219,7 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
           )}
         </p>
         <div className="form-actions">
+          {a.status === 'requested' && a.patient_id && decide(a, 'agenda')}
           {a.patient_id && (
             <a className="link" href={consultsHref(a.patient_id)}>
               Notas e objetivos
@@ -220,6 +282,9 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
           <button type="button" className="button" onClick={() => open({ mode: 'new' })} disabled={!data || !ready || busy}>
             Marcar consulta
           </button>
+          <a className="link" href={HOURS_HREF}>
+            Horários abertos
+          </a>
           <a className="link" href={SETTINGS_HREF}>
             Tipos de consulta e locais
           </a>
@@ -236,6 +301,36 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
           Para marcar consultas, crie primeiro um tipo de consulta e um local em{' '}
           <a href={SETTINGS_HREF}>Tipos de consulta e locais</a>.
         </p>
+      )}
+
+      {requests.length > 0 && (
+        <section className="card requests" aria-label="Pedidos por aprovar">
+          <h2>Pedidos por aprovar ({requests.length})</h2>
+          <ul className="settings-list">
+            {requests.map((a) => {
+              const patient = patients.find((p) => p.id === a.patient_id)
+              const type = types.find((t) => t.id === a.consult_type_id)
+              const { date: d, time } = lisbonParts(a.starts_at)
+              return (
+                <li key={a.id} aria-label={`Pedido de ${patient?.name ?? 'paciente'}, ${dayLabel(d)}, ${time}`}>
+                  <span>
+                    <strong>{patient?.name ?? '—'}</strong> · {dayLabel(d)}, {time}–{lisbonParts(a.ends_at).time}
+                    <br />
+                    <span className="small">
+                      {type?.name ?? '—'} · {locationLabel(locations.find((l) => l.id === a.location_id))}
+                    </span>
+                  </span>
+                  <span className="form-actions">
+                    {decide(a, 'list')}
+                    <button type="button" className="link" onClick={() => (setView('dia'), setDate(d))}>
+                      Ver na agenda
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
 
       {form && editing && (

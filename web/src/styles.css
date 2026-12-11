@@ -562,6 +562,10 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .settings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .settings-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #efe9de; overflow-wrap: anywhere; }
 .settings-list .pill { margin-left: 8px; }
+/* Requests from the app waiting for her (INU-96): salmon edge, a human moment, never a text colour. */
+.requests { border-left: 4px solid #F28C7C; margin-bottom: 16px; }
+.decline { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.decline textarea { width: 100%; }
 @media (max-width: 520px) { .agenda { padding-left: 16px; padding-right: 16px; } }
 
 /* Perfil (INU-82) */

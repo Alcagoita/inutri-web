@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { FunctionRegion, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
 import type {
   AgendaPatient,
@@ -8,7 +8,11 @@ import type {
   ConsultTypeDraft,
   Location,
   LocationDraft,
+  Period,
+  PeriodDraft,
 } from './model'
+import { decisionError } from './model'
+import type { Decision } from '../../../supabase/functions/_shared/appointments'
 
 export interface AgendaSettings {
   types: ConsultType[]
@@ -19,6 +23,8 @@ export interface AgendaData extends AgendaSettings {
   /** Every patient, in any app status (INU-93): she books for patients without the app too. */
   patients: AgendaPatient[]
   appointments: Appointment[]
+  /** Requests from the app still waiting for her (INU-96), whatever their day. */
+  requests: Appointment[]
 }
 
 /** What the agenda (INU-95) reads and writes. The access rules allow only the professional's own rows. */
@@ -36,6 +42,13 @@ export interface AgendaRepository {
   /** Changes the time, type or location; the patient stays. */
   move(id: string, draft: AppointmentDraft): Promise<void>
   cancel(id: string): Promise<void>
+  /** The periods she opened for requests (INU-96). */
+  periods(): Promise<Period[]>
+  savePeriod(draft: PeriodDraft): Promise<void>
+  /** Closes a period: appointments already made stay. */
+  removePeriod(id: string): Promise<void>
+  /** Approves or declines a request (server function: the patient gets an email). Says whether the email left. */
+  decide(id: string, decision: Decision, message: string | null): Promise<{ emailSent: boolean }>
 }
 
 type DbError = { code?: string; message?: string }
@@ -57,6 +70,14 @@ const price = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 const TYPE_COLUMNS = 'id, name, duration_minutes, price_eur, active'
 const LOCATION_COLUMNS = 'id, kind, name, address, meeting_url, active'
 const APPOINTMENT_COLUMNS = 'id, patient_id, consult_type_id, location_id, starts_at, ends_at, price_eur, status'
+const PERIOD_COLUMNS =
+  'id, location_id, on_date, weekday, valid_from, valid_until, starts_at, ends_at, availability_consult_types(consult_type_id)'
+// The function runs in the EU, like the data (CLAUDE.md rule 12).
+const REGION = FunctionRegion.EuWest1
+
+type PeriodRow = Omit<Period, 'consult_type_ids'> & { availability_consult_types: { consult_type_id: string }[] | null }
+
+const toAppointments = (rows: Appointment[]) => rows.map((a) => ({ ...a, price_eur: price(a.price_eur) }))
 
 export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
   async function professionalId(doing: string): Promise<string> {
@@ -82,7 +103,7 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
 
     async load(from, to) {
       const doing = 'carregar a agenda'
-      const [base, patients, appointments] = await Promise.all([
+      const [base, patients, appointments, requests] = await Promise.all([
         settings(),
         db.from('patients').select('id, name, status').order('name'),
         db
@@ -91,11 +112,19 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
           .gte('starts_at', from)
           .lt('starts_at', to)
           .order('starts_at'),
+        db
+          .from('appointments')
+          .select(APPOINTMENT_COLUMNS)
+          .eq('status', 'requested')
+          .eq('origin', 'app')
+          .gt('ends_at', new Date().toISOString())
+          .order('starts_at'),
       ])
       return {
         ...base,
         patients: check(patients, doing) as AgendaPatient[],
-        appointments: (check(appointments, doing) as Appointment[]).map((a) => ({ ...a, price_eur: price(a.price_eur) })),
+        appointments: toAppointments(check(appointments, doing) as Appointment[]),
+        requests: toAppointments(check(requests, doing) as Appointment[]),
       }
     },
 
@@ -143,6 +172,52 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
 
     async cancel(id) {
       check(await db.from('appointments').update({ status: 'cancelled' }).eq('id', id), 'desmarcar a consulta')
+    },
+
+    async periods() {
+      const rows = check(await db.from('availability').select(PERIOD_COLUMNS).order('starts_at'), 'carregar os horários') as PeriodRow[]
+      // The database keeps times as HH:MM:SS; the website works in HH:MM.
+      return rows.map(({ availability_consult_types: types, ...p }) => ({
+        ...p,
+        starts_at: p.starts_at.slice(0, 5),
+        ends_at: p.ends_at.slice(0, 5),
+        consult_type_ids: (types ?? []).map((t) => t.consult_type_id),
+      }))
+    },
+
+    async savePeriod(draft) {
+      const doing = 'abrir o horário'
+      const { consult_type_ids, ...period } = draft
+      const id = crypto.randomUUID()
+      check(await db.from('availability').insert({ ...period, id, professional_id: await professionalId(doing) }), doing)
+      const types = await db
+        .from('availability_consult_types')
+        .insert(consult_type_ids.map((consult_type_id) => ({ availability_id: id, consult_type_id })))
+      if (types.error) {
+        // A period without its types accepts nothing: take it away again.
+        await db.from('availability').delete().eq('id', id)
+        fail(types.error, doing)
+      }
+    },
+
+    async removePeriod(id) {
+      check(await db.from('availability').delete().eq('id', id), 'fechar o horário')
+    },
+
+    async decide(id, decision, message) {
+      const { data, error } = await db.functions.invoke('decide-appointment', {
+        body: { appointmentId: id, decision, message },
+        region: REGION,
+      })
+      if (!error) return { emailSent: !!(data as { emailSent?: boolean } | null)?.emailSent }
+      let code: string | undefined
+      if (error instanceof FunctionsHttpError)
+        code = await (error.context as Response)
+          .json()
+          .then((b: { code?: string }) => b.code)
+          .catch(() => undefined)
+      console.error('decide appointment', code ?? error)
+      throw new PatientsError(decisionError(code))
     },
   }
 }
