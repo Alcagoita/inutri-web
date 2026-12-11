@@ -105,7 +105,7 @@ export function Routes() {
           ) : section === 'agenda' ? (
             hash === SETTINGS_HREF ? <AgendaSettings repository={agenda} /> : <AgendaPage repository={agenda} />
           ) : open ? (
-            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consults={consults} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} />
+            <PatientPage key={open.id} id={open.id} tab={open.tab} repository={patient} plans={plans} documents={documents} measures={measures} clinical={clinical} consults={consults} needs={needs} consent={consent} dataRequests={dataRequests} professional={session.name} profile={profile} />
           ) : (
             <PatientsPage repository={patients} />
           )}

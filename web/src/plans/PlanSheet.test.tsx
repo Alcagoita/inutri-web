@@ -5,6 +5,7 @@ import type { Plan, PlanFood, PlanVersion, SheetMeal } from './model'
 import type { PlanRepository } from './repository'
 import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
+import type { ProfileRepository } from '../profile/repository'
 
 // Made-up patients, foods and plans only.
 const TODAY = '2026-12-03'
@@ -149,16 +150,34 @@ describe('PlanSheet', () => {
     await user.click(await screen.findByRole('button', { name: 'Imprimir / Guardar PDF' }))
     expect(print).toHaveBeenCalled()
     const paper = document.querySelector('.plan-print') as HTMLElement
-    expect(paper).toHaveTextContent('Plano alimentar de Ana Martins')
-    expect(paper).toHaveTextContent('Plano de 20 nov a 17 dez 2026')
-    // The paper shows the patient plan (INU-82): the text with the quantity first and the meal's totals, not the calculations.
+    // The cover (INU-83): the title, the patient, the date and the message; no next consult booked.
+    expect(within(paper).getByRole('heading', { name: 'Plano alimentar', hidden: true })).toBeInTheDocument()
+    expect(paper).toHaveTextContent('ParaAna Martins')
+    expect(paper).toHaveTextContent('Data3 de dezembro de 2026')
+    expect(paper).not.toHaveTextContent('Próxima consulta')
+    expect(paper).toHaveTextContent('Este plano foi feito para ti')
+    // "O teu dia": the patient plan (INU-82), the text with the quantity first and the meal's totals, not the calculations.
+    expect(within(paper).getByRole('heading', { name: 'O teu dia', hidden: true })).toBeInTheDocument()
     expect(paper).toHaveTextContent('40 g de flocos de aveia')
     expect(paper).toHaveTextContent('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')
-    expect(paper).toHaveTextContent('Beber água.')
-    expect(paper).toHaveTextContent('Dra. Teste Exemplo')
-    expect(paper).toHaveTextContent('3 de dezembro de 2026')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
+    // Her note at the end, signed with her name; the footer without a profile has her name only.
+    expect(paper).toHaveTextContent('Nota da nutricionistaBeber água.Dra. Teste Exemplo')
+    expect(paper.querySelector('.print-footer')).toHaveTextContent(/^Dra\. Teste Exemplo$/)
     print.mockRestore()
+  })
+
+  it('puts her contacts at the foot of every page and the next consult on the cover', async () => {
+    const profile: ProfileRepository = {
+      load: async () => ({ name: 'Dra. Teste Exemplo', email: 'teste@example.com', license_number: '0000N', phone: '910 000 000' }),
+      save: async () => undefined,
+    }
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={{ ...ana, next_consult_date: '2027-01-15' }} repository={repo} today={TODAY} profile={profile} />)
+    await screen.findByRole('button', { name: 'Imprimir / Guardar PDF' })
+    const paper = document.querySelector('.plan-print') as HTMLElement
+    expect(await within(paper).findByText('Dra. Teste Exemplo · Cédula profissional 0000N · 910 000 000 · teste@example.com')).toBeInTheDocument()
+    expect(paper).toHaveTextContent('Próxima consulta15 de janeiro de 2027')
   })
 
   it('shows the targets of the last calculation at the top of the sheet, next to the sums, as she edits', async () => {
