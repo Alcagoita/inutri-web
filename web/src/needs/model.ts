@@ -197,6 +197,30 @@ export function missingFromRecord(record: RecordPart | null): string[] {
   return missing
 }
 
+/**
+ * The "Peso ideal e peso ajustado" window on the clinical record (INU-88), to help choose the target weight: the
+ * same formulas as the "Cálculos" tab, from the record's height and sex and the initial weight. Not stored.
+ */
+export type WeightReference =
+  | { missing: string[] }
+  | { bmi: number; ideal: number; range: [number, number]; adjusted: number; usesAdjusted: boolean }
+
+export function weightReference(i: { height_cm: number | null; sex: Sex | null; initial_weight_kg: number | null }): WeightReference {
+  const missing: string[] = []
+  if (!i.height_cm) missing.push('a altura')
+  if (!i.sex) missing.push('o género')
+  if (!i.initial_weight_kg) missing.push('o peso inicial')
+  if (missing.length || !i.height_cm || !i.initial_weight_kg) return { missing }
+  const b = bmi(i.initial_weight_kg, i.height_cm)
+  return {
+    bmi: b,
+    ideal: idealWeight(i.height_cm),
+    range: healthyRange(i.height_cm),
+    adjusted: adjustedWeight(i.initial_weight_kg, i.height_cm),
+    usesAdjusted: usesAdjusted(b),
+  }
+}
+
 /** "a altura", "a altura e o género", "a altura, o género e a data de nascimento". */
 export function listPt(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`

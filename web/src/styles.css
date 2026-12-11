@@ -244,6 +244,7 @@ a.patient-name { color: var(--rind); }
 .summary-card { gap: 6px; }
 .summary-card h2 { font-size: 13px; font-weight: 600; color: #5e574f; }
 .summary-value { margin: 0; font-size: 26px; font-weight: 700; color: var(--rind); font-variant-numeric: tabular-nums; }
+.summary-aside { margin-left: 10px; font-size: 14px; font-weight: 600; color: var(--seed); }
 
 @media (max-width: 520px) {
   .patient { padding-left: 16px; padding-right: 16px; }

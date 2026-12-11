@@ -31,7 +31,7 @@ export function supabasePatientRepository(db: SupabaseClient): PatientRepository
     async load(id) {
       const doing = 'carregar a paciente'
       // The access rules return only her own patients, with the login's second step, whatever their app status.
-      const [patient, plans, measures, doses, feedback] = await Promise.all([
+      const [patient, plans, measures, doses, feedback, record] = await Promise.all([
         db
           .from('patients')
           .select('id, name, email, on_glp1, status, invited_at, activated_at, first_consult_date, next_consult_date, activity_level')
@@ -53,9 +53,13 @@ export function supabasePatientRepository(db: SupabaseClient): PatientRepository
           .not('submitted_at', 'is', null)
           .order('submitted_at', { ascending: false })
           .limit(1),
+        // Only the target weight from her private clinical record, for the summary (INU-88).
+        db.from('clinical_records').select('target_weight_kg').eq('patient_id', id).maybeSingle(),
       ])
       if (patient.error) fail(patient.error, doing)
       if (!patient.data) return null
+      if (record.error) fail(record.error, doing)
+      const target = (record.data as { target_weight_kg: number | string | null } | null)?.target_weight_kg ?? null
       // Supabase may send numeric columns as text.
       return {
         patient: patient.data as PatientDetail,
@@ -63,6 +67,7 @@ export function supabasePatientRepository(db: SupabaseClient): PatientRepository
         measures: rows(measures, doing).map((m) => ({ ...(m as Measure), value: Number((m as Measure).value) })),
         doses: rows(doses, doing).map((d) => ({ ...(d as Dose), dose_mg: Number((d as Dose).dose_mg) })),
         feedback: rows(feedback, doing) as SentFeedback[],
+        target_weight_kg: target === null ? null : Number(target),
       }
     },
 

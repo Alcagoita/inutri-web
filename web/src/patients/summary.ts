@@ -45,6 +45,8 @@ export interface PatientPageData {
   measures: Measure[]
   doses: Dose[]
   feedback: SentFeedback[]
+  /** From her private clinical record (INU-88); website only, never the app. */
+  target_weight_kg?: number | null
 }
 
 
@@ -76,6 +78,8 @@ export interface SummaryCard {
   title: string
   value: string
   note: string
+  /** A second value next to the main one: the target weight on the weight card (INU-88). */
+  aside?: string
 }
 
 const ONE_DECIMAL = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -145,9 +149,11 @@ function feedbackCard(patient: PatientDetail, feedback: SentFeedback[], today: s
   }
 }
 
-/** The summary cards: weight, waist, last dose (GLP-1 group, or when there are doses), last feedback. */
+/** The summary cards: weight (with the target weight next to it, INU-88), waist, last dose (GLP-1 group, or when there are doses), last feedback. */
 export function summaryCards(data: PatientPageData, today: string): SummaryCard[] {
-  const cards = [measureCard(data.measures, 'weight', today), measureCard(data.measures, 'waist', today)]
+  const weight = measureCard(data.measures, 'weight', today)
+  if (data.target_weight_kg != null) weight.aside = `Objetivo ${ONE_DECIMAL.format(data.target_weight_kg)} kg`
+  const cards = [weight, measureCard(data.measures, 'waist', today)]
   if (data.patient.on_glp1 || data.doses.length > 0) cards.push(doseCard(data.doses, today))
   cards.push(feedbackCard(data.patient, data.feedback, today))
   return cards

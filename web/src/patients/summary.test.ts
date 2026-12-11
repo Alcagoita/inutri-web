@@ -102,6 +102,18 @@ describe('summary', () => {
     expect(cards[3].note).toBe('Ainda sem feedback')
   })
 
+  it('shows the target weight next to the current weight (INU-88)', () => {
+    expect(summaryCards({ ...anaData, target_weight_kg: 78 }, TODAY)[0]).toEqual({
+      title: 'Peso (16 nov)',
+      value: '86,1 kg',
+      note: '−6,3 kg desde 1 set',
+      aside: 'Objetivo 78,0 kg',
+    })
+    const none = summaryCards({ patient: gil, plans: [], measures: [], doses: [], feedback: [], target_weight_kg: 64.5 }, TODAY)
+    expect(none[0]).toEqual({ title: 'Peso', value: '—', note: 'Ainda sem registos', aside: 'Objetivo 64,5 kg' })
+    expect(summaryCards({ ...anaData, target_weight_kg: null }, TODAY)[0].aside).toBeUndefined()
+  })
+
   it('counts the feedback weeks from the first consult', () => {
     expect(feedbackWeek('2026-09-02', '2026-09-01')).toBe(1)
     expect(feedbackWeek('2026-09-09', '2026-09-01')).toBe(2)
