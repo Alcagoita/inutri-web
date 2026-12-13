@@ -12,7 +12,7 @@ insert into public.professionals (id, name, email) values
 insert into public.patients (id, professional_id, auth_user_id, name, email, on_glp1, status) values
   ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1',
    '00000000-0000-0000-0000-0000000000c1', 'Ana Martins', 'ana.m@exemplo.pt', false, 'active');
-insert into public.clinical_records (patient_id, goals) values ('10000000-0000-0000-0000-000000000001', 'Objetivo inventado');
+insert into public.clinical_records (patient_id, profession) values ('10000000-0000-0000-0000-000000000001', 'Profissão inventada');
 insert into public.measurements (patient_id, measured_on, kind, value, unit, recorded_by, status) values
   ('10000000-0000-0000-0000-000000000001', '2026-11-01', 'weight', 82.4, 'kg', 'professional', 'confirmed');
 
