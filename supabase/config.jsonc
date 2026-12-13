@@ -459,8 +459,10 @@
   },
 
   // Edge Functions. The consent page has no login, so its function accepts calls without a session (INU-59).
+  // The same goes for the public booking page (INU-98).
   "functions": {
-    "consent-link": { "verify_jwt": false }
+    "consent-link": { "verify_jwt": false },
+    "public-booking": { "verify_jwt": false }
   },
 
   "edge_runtime": {
