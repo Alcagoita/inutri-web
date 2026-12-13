@@ -28,6 +28,7 @@ import { supabaseDataRequestsRepository } from './privacy/repository'
 import { AgendaPage, SETTINGS_HREF } from './agenda/AgendaPage'
 import { AgendaSettings } from './agenda/AgendaSettings'
 import { HOURS_HREF, OpenHoursPage } from './agenda/OpenHoursPage'
+import { WAITLIST_HREF, WaitlistPage } from './agenda/WaitlistPage'
 import { supabaseAgendaRepository } from './agenda/repository'
 import { ProfilePage } from './profile/ProfilePage'
 import { supabaseProfileRepository } from './profile/repository'
@@ -108,6 +109,8 @@ export function Routes() {
               <AgendaSettings repository={agenda} />
             ) : hash === HOURS_HREF ? (
               <OpenHoursPage repository={agenda} />
+            ) : hash === WAITLIST_HREF ? (
+              <WaitlistPage repository={agenda} />
             ) : (
               <AgendaPage repository={agenda} />
             )

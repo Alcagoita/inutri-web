@@ -6,10 +6,12 @@ import type {
   AppointmentDraft,
   ConsultType,
   ConsultTypeDraft,
+  FreeSlot,
   Location,
   LocationDraft,
   Period,
   PeriodDraft,
+  WaitlistEntry,
 } from './model'
 import { decisionError } from './model'
 import type { Decision } from '../../../supabase/functions/_shared/appointments'
@@ -25,6 +27,12 @@ export interface AgendaData extends AgendaSettings {
   appointments: Appointment[]
   /** Requests from the app still waiting for her (INU-96), whatever their day. */
   requests: Appointment[]
+}
+
+export interface WaitlistData extends AgendaSettings {
+  patients: AgendaPatient[]
+  /** Everyone still on the list (INU-97), in the order they joined. */
+  entries: WaitlistEntry[]
 }
 
 /** What the agenda (INU-95) reads and writes. The access rules allow only the professional's own rows. */
@@ -49,6 +57,12 @@ export interface AgendaRepository {
   removePeriod(id: string): Promise<void>
   /** Approves or declines a request (server function: the patient gets an email). Says whether the email left. */
   decide(id: string, decision: Decision, message: string | null): Promise<{ emailSent: boolean }>
+  /** The waiting list (INU-97). */
+  waitlist(): Promise<WaitlistData>
+  /** Free times of a consult type in [from, to), at most 93 days. */
+  freeSlots(consultTypeId: string, from: string, to: string): Promise<FreeSlot[]>
+  /** Offers a free time to someone on the list. Says whether her email is on its way. */
+  offerTime(entryId: string, startsAt: string): Promise<{ emailQueued: boolean }>
 }
 
 type DbError = { code?: string; message?: string }
@@ -56,6 +70,8 @@ type DbError = { code?: string; message?: string }
 function fail(error: DbError, doing: string): never {
   console.error(doing, error.code)
   if (error.code === '23P01') throw new PatientsError('Já tem uma consulta a essa hora. Escolha outra hora.')
+  if (error.code === 'PT409') throw new PatientsError('Essa hora já não está livre. Escolha outra hora.')
+  if (error.code === 'PT404') throw new PatientsError('Esta paciente já não está na lista de espera.')
   if (error.code === '42501' || error.code === 'PGRST301') throw new PatientsError('A sessão terminou ou não tem acesso. Entre de novo.')
   throw new PatientsError(`Não foi possível ${doing}. Tente outra vez.`)
 }
@@ -70,6 +86,7 @@ const price = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 const TYPE_COLUMNS = 'id, name, duration_minutes, price_eur, active'
 const LOCATION_COLUMNS = 'id, kind, name, address, meeting_url, active'
 const APPOINTMENT_COLUMNS = 'id, patient_id, consult_type_id, location_id, starts_at, ends_at, price_eur, status'
+const WAITLIST_COLUMNS = 'id, patient_id, consult_type_id, until_date, created_at, status, offered_at, offered_starts_at'
 const PERIOD_COLUMNS =
   'id, location_id, on_date, weekday, valid_from, valid_until, starts_at, ends_at, availability_consult_types(consult_type_id)'
 // The function runs in the EU, like the data (CLAUDE.md rule 12).
@@ -218,6 +235,39 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
           .catch(() => undefined)
       console.error('decide appointment', code ?? error)
       throw new PatientsError(decisionError(code))
+    },
+
+    async waitlist() {
+      const doing = 'carregar a lista de espera'
+      const [base, patients, entries] = await Promise.all([
+        settings(),
+        db.from('patients').select('id, name, status').order('name'),
+        db.from('waitlist').select(WAITLIST_COLUMNS).in('status', ['waiting', 'offered']).order('created_at'),
+      ])
+      return {
+        ...base,
+        patients: check(patients, doing) as AgendaPatient[],
+        entries: check(entries, doing) as WaitlistEntry[],
+      }
+    },
+
+    async freeSlots(consultTypeId, from, to) {
+      const doing = 'ver as horas livres'
+      const answer = await db.rpc('free_slots', {
+        p_professional_id: await professionalId(doing),
+        p_consult_type_id: consultTypeId,
+        p_from: from,
+        p_to: to,
+      })
+      return check(answer, doing) as FreeSlot[]
+    },
+
+    async offerTime(entryId, startsAt) {
+      const queued = check(
+        await db.rpc('offer_waitlist_time', { p_waitlist_id: entryId, p_starts_at: startsAt }),
+        'oferecer a vaga',
+      )
+      return { emailQueued: queued === true }
     },
   }
 }

@@ -73,6 +73,9 @@ function fakeRepository(data: AgendaData = sample()) {
       data.appointments = data.appointments.map((a) => (a.id === id ? { ...a, status: decision } : a))
       return { emailSent: true }
     }),
+    waitlist: vi.fn(async () => ({ types: data.types, locations: data.locations, patients: data.patients, entries: [] })),
+    freeSlots: vi.fn(async () => []),
+    offerTime: vi.fn(async () => ({ emailQueued: true })),
   }
   return repo
 }
@@ -243,6 +246,7 @@ describe('readSection', () => {
     expect(readSection('#/', false)).toBe('agenda')
     expect(readSection('#/agenda/definicoes', false)).toBe('agenda')
     expect(readSection('#/agenda/horarios', false)).toBe('agenda')
+    expect(readSection('#/agenda/lista-de-espera', false)).toBe('agenda')
     expect(readSection('#/pacientes', false)).toBe('pacientes')
     expect(readSection('#/pacientes/p1/plano', true)).toBe('pacientes')
     expect(readSection('#/reports', false)).toBe('reports')

@@ -12,11 +12,15 @@ function fakeDb(
 ) {
   const calls: Call[] = []
   const db = {
+    rpc: async (name: string, args: unknown) => {
+      calls.push({ table: name, op: 'rpc', args: [args] })
+      return { data: answers[name]?.data ?? null, error: answers[name]?.error ?? null }
+    },
     functions: { invoke: vi.fn(invoke) },
     auth: { getUser: async () => ({ data: { user: { id: 'prof-1' } }, error: null }) },
     from(table: string) {
       const chain: Record<string, unknown> = {}
-      for (const op of ['select', 'insert', 'update', 'delete', 'eq', 'gt', 'gte', 'lt', 'order']) {
+      for (const op of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'gt', 'gte', 'lt', 'order']) {
         chain[op] = (...args: unknown[]) => {
           calls.push({ table, op, args })
           return chain
@@ -172,6 +176,41 @@ describe('supabaseAgendaRepository', () => {
     const { db } = fakeDb({}, async () => ({ data: null, error: refused }))
     await expect(supabaseAgendaRepository(db).decide('r1', 'confirmed', null)).rejects.toEqual(
       new PatientsError('Este pedido já não está à espera: a paciente cancelou-o ou já foi decidido.'),
+    )
+  })
+
+  it('reads only those still on the waiting list, in the order they joined', async () => {
+    const row = {
+      id: 'w1', patient_id: 'p1', consult_type_id: 't1', until_date: '2026-12-22', created_at: '2026-12-10T10:00:00+00:00',
+      status: 'waiting', offered_at: null, offered_starts_at: null,
+    }
+    const { db, calls } = fakeDb({ waitlist: { data: [row] } })
+    expect((await supabaseAgendaRepository(db).waitlist()).entries).toEqual([row])
+    expect(calls.find((c) => c.table === 'waitlist' && c.op === 'in')?.args).toEqual(['status', ['waiting', 'offered']])
+    expect(calls.find((c) => c.table === 'waitlist' && c.op === 'order')?.args).toEqual(['created_at'])
+  })
+
+  it('asks the database for the free times and to offer one', async () => {
+    const slot = { starts_at: '2026-12-18T10:00:00+00:00', ends_at: '2026-12-18T11:00:00+00:00', location_id: 'l1' }
+    const { db, calls } = fakeDb({ free_slots: { data: [slot] }, offer_waitlist_time: { data: true } })
+    const repo = supabaseAgendaRepository(db)
+    expect(await repo.freeSlots('t1', '2026-12-14T12:00:00.000Z', '2026-12-22T00:00:00.000Z')).toEqual([slot])
+    expect(await repo.offerTime('w1', slot.starts_at)).toEqual({ emailQueued: true })
+    expect(calls.filter((c) => c.op === 'rpc').map((c) => c.args[0])).toEqual([
+      { p_professional_id: 'prof-1', p_consult_type_id: 't1', p_from: '2026-12-14T12:00:00.000Z', p_to: '2026-12-22T00:00:00.000Z' },
+      { p_waitlist_id: 'w1', p_starts_at: slot.starts_at },
+    ])
+  })
+
+  it('explains why a time cannot be offered', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const taken = fakeDb({ offer_waitlist_time: { error: { code: 'PT409' } } })
+    await expect(supabaseAgendaRepository(taken.db).offerTime('w1', '2026-12-18T10:00:00.000Z')).rejects.toEqual(
+      new PatientsError('Essa hora já não está livre. Escolha outra hora.'),
+    )
+    const gone = fakeDb({ offer_waitlist_time: { error: { code: 'PT404' } } })
+    await expect(supabaseAgendaRepository(gone.db).offerTime('w1', '2026-12-18T10:00:00.000Z')).rejects.toEqual(
+      new PatientsError('Esta paciente já não está na lista de espera.'),
     )
   })
 })

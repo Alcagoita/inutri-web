@@ -517,3 +517,72 @@ export function decisionError(code: string | undefined): string {
   if (code === 'not_allowed' || code === 'not_signed_in') return 'A sessão terminou ou não tem acesso. Entre de novo.'
   return 'Não foi possível guardar a decisão. Tente outra vez.'
 }
+
+// ---------------------------------------------------------------------------
+// Waiting list (INU-97): in the order they joined; the database offers the times that open, she offers by hand
+// ---------------------------------------------------------------------------
+
+export interface WaitlistEntry {
+  id: string
+  patient_id: string
+  consult_type_id: string
+  /** She wants a consult before this date. */
+  until_date: string
+  created_at: string
+  status: 'waiting' | 'offered'
+  offered_at: string | null
+  offered_starts_at: string | null
+}
+
+export interface FreeSlot {
+  starts_at: string
+  ends_at: string
+  location_id: string
+}
+
+export interface OfferTime {
+  starts_at: string
+  /** The places where the time is free. */
+  location_ids: string[]
+}
+
+/** The order of the list: who joined first. */
+export function sortWaitlist(entries: WaitlistEntry[]): WaitlistEntry[] {
+  return [...entries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id))
+}
+
+/** The time offered to her and still to come, or null (an offer whose time passed is waiting again). */
+export function liveOffer(entry: WaitlistEntry, now: Date = new Date()): string | null {
+  if (entry.status !== 'offered' || !entry.offered_starts_at) return null
+  return Date.parse(entry.offered_starts_at) > now.getTime() ? entry.offered_starts_at : null
+}
+
+/** Her date has come: no time fits any more until she joins again with a new date. */
+export function dateIsOver(entry: WaitlistEntry, today: string): boolean {
+  return entry.until_date <= today
+}
+
+/** Where to look for free times for her: from now to the start of her date, at most 92 days (the database's limit). */
+export function offerRange(entry: WaitlistEntry, now: Date = new Date()): { from: string; to: string } {
+  const limit = new Date(now.getTime() + 92 * 24 * 60 * 60_000).toISOString()
+  const until = lisbonInstant(entry.until_date, '00:00')
+  return { from: now.toISOString(), to: until < limit ? until : limit }
+}
+
+/** Free times as choices, earliest first: a time free in two places is one choice (the offer carries only the time). */
+export function offerTimes(slots: FreeSlot[]): OfferTime[] {
+  const times = new Map<string, OfferTime>()
+  for (const s of slots) {
+    const key = new Date(s.starts_at).toISOString()
+    const time = times.get(key) ?? { starts_at: key, location_ids: [] }
+    if (!time.location_ids.includes(s.location_id)) time.location_ids.push(s.location_id)
+    times.set(key, time)
+  }
+  return [...times.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+}
+
+/** "sexta-feira, 18 de dezembro, às 10:00" */
+export function timeLabel(startsAt: string): string {
+  const { date, time } = lisbonParts(startsAt)
+  return `${dayLabel(date)}, às ${time}`
+}
