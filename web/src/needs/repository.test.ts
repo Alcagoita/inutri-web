@@ -78,6 +78,14 @@ describe('supabaseNeedsRepository', () => {
     expect(await supabaseNeedsRepository(fakeDb().db).latest('p1')).toBeNull()
   })
 
+  it('reads only the sex and the birth date for the micronutrient targets; null without a record (INU-109)', async () => {
+    const { db, calls } = fakeDb({ clinical_records: { data: { sex: 'female', birth_date: '1984-03-12' } } })
+    expect(await supabaseNeedsRepository(db).person('p1')).toEqual({ sex: 'female', birth_date: '1984-03-12' })
+    expect(calls).toContainEqual({ table: 'clinical_records', op: 'select', args: ['sex, birth_date'] })
+    expect(calls).toContainEqual({ table: 'clinical_records', op: 'eq', args: ['patient_id', 'p1'] })
+    expect(await supabaseNeedsRepository(fakeDb().db).person('p1')).toBeNull()
+  })
+
   it('a refused session is a clear message', async () => {
     const { db } = fakeDb({ nutrition_assessments: { error: { code: '42501' } } })
     await expect(supabaseNeedsRepository(db).save('p1', saved)).rejects.toThrow('A sessão terminou ou não tem acesso. Entre de novo.')

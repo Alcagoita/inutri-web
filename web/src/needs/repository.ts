@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
-import type { Sex } from '../clinical/model'
+import type { ClinicalRecord, Sex } from '../clinical/model'
 import type { Assessment, NewAssessment, StartingData } from './model'
 
 /**
@@ -12,6 +12,8 @@ export interface NeedsRepository {
   load(patientId: string): Promise<StartingData & { assessments: Assessment[] }>
   /** The last calculation saved, for the top of the plan sheet (INU-85); null without one. */
   latest(patientId: string): Promise<Assessment | null>
+  /** The sex and birth date on the clinical record, for the micronutrient targets (INU-109); null without a record. */
+  person(patientId: string): Promise<Pick<ClinicalRecord, 'sex' | 'birth_date'> | null>
   save(patientId: string, assessment: NewAssessment): Promise<void>
   /** Only to delete a calculation saved by mistake: a saved calculation is never changed. */
   remove(id: string): Promise<void>
@@ -98,6 +100,13 @@ export function supabaseNeedsRepository(db: SupabaseClient): NeedsRepository {
         'carregar o último cálculo',
       ) as Record<string, unknown> | null
       return found ? toAssessment(found) : null
+    },
+
+    async person(patientId) {
+      return check(
+        await db.from('clinical_records').select('sex, birth_date').eq('patient_id', patientId).maybeSingle(),
+        'carregar o género e a data de nascimento',
+      ) as Pick<ClinicalRecord, 'sex' | 'birth_date'> | null
     },
 
     async save(patientId, assessment) {
