@@ -249,3 +249,54 @@ describe('readSection', () => {
     expect(readSection('#/perfil', false)).toBe('perfil')
   })
 })
+
+describe('requests from the public page (INU-98)', () => {
+  const publicRequest: Appointment = {
+    id: 'r9', patient_id: null, consult_type_id: 't1', location_id: 'l2',
+    starts_at: '2026-12-15T10:00:00.000Z', ends_at: '2026-12-15T11:00:00.000Z', price_eur: 60, status: 'requested',
+    request: { name: 'Marta Inventada', email: 'marta@exemplo.pt', phone: '910000000', note: 'De manhã, se der.' },
+  }
+  function withRequest() {
+    const data = sample()
+    data.requests = [publicRequest]
+    return data
+  }
+
+  it('shows the contacts and approves by creating a new record', async () => {
+    const repo = fakeRepository(withRequest())
+    render(<AgendaPage repository={repo} today="2026-12-14" />)
+    const list = await screen.findByRole('region', { name: 'Pedidos por aprovar' })
+    expect(within(list).getByText('Marta Inventada')).toBeInTheDocument()
+    expect(within(list).getByText(/910000000/)).toHaveTextContent('De manhã, se der.')
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprovar' }))
+    expect(repo.decide).not.toHaveBeenCalled()
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprovar e criar a ficha' }))
+    expect(repo.decide).toHaveBeenCalledWith('r9', 'confirmed', null, 'new')
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Consulta confirmada. A resposta seguiu por email. A ficha foi criada: confirme nela o grupo (com ou sem GLP-1). Envie-lhe o link da videochamada.',
+    )
+  })
+
+  it('suggests the patient with the same email', async () => {
+    const data = withRequest()
+    data.patients = [...data.patients, { id: 'p3', name: 'Marta I.', status: 'no_app', email: 'Marta@exemplo.pt' }]
+    const repo = fakeRepository(data)
+    render(<AgendaPage repository={repo} today="2026-12-14" />)
+    const list = await screen.findByRole('region', { name: 'Pedidos por aprovar' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprovar' }))
+    expect(within(list).getByLabelText('Ficha da paciente')).toHaveValue('p3')
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprovar e associar' }))
+    expect(repo.decide).toHaveBeenCalledWith('r9', 'confirmed', null, 'p3')
+  })
+
+  it('declines without a message, since there is no app to show it', async () => {
+    const repo = fakeRepository(withRequest())
+    render(<AgendaPage repository={repo} today="2026-12-14" />)
+    const list = await screen.findByRole('region', { name: 'Pedidos por aprovar' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Recusar' }))
+    expect(within(list).queryByRole('textbox')).not.toBeInTheDocument()
+    await userEvent.click(within(list).getByRole('button', { name: 'Recusar o pedido' }))
+    expect(repo.decide).toHaveBeenCalledWith('r9', 'declined', null)
+    expect(await screen.findByRole('status')).toHaveTextContent('Pedido recusado. A resposta seguiu por email.')
+  })
+})

@@ -37,3 +37,12 @@ Deactivating sets the status to `deactivated`: the access rules hide all her dat
 
 **One-time setup (an owner), after merging:**
 `npx supabase functions deploy invite-patient --project-ref <ref>`
+
+## Public booking page (INU-98)
+`#/marcar/<slug>` on the website, without login: the free times by consult type and place, and a request with name, email, phone and an optional note. The page never reads a table. Free times come from `public_free_slots`; the rest goes through the Edge Function `public-booking` (EU), which stores the request and sends a confirmation email by Brevo. The request reaches the agenda only after the person confirms the email, within 24 hours. Limits: 3 requests a day per email, 10 per network address. Requests nobody confirmed are deleted the next time the function is called.
+
+The professional approves it in the agenda by creating the patient (`no_app`) or linking one of hers, or declines it. The answer goes by email (`decide-appointment`), never with health data or the video-room link.
+
+**One-time setup (an owner), after merging:**
+1. `npx supabase functions deploy public-booking --project-ref <ref>` and `npx supabase functions deploy decide-appointment --project-ref <ref>`. Secrets: `BREVO_API_KEY`, `AGENDA_EMAIL_FROM` (or `CONSENT_EMAIL_FROM`) and `SITE_URL`.
+2. Give the professional her address, in the SQL editor (lowercase letters, digits and hyphens): `update public.professionals set booking_slug = '<slug>' where email = '<email>';`. Set it to `null` to close the page.

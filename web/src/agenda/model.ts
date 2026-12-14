@@ -28,6 +28,16 @@ export interface AgendaPatient {
   id: string
   name: string
   status: AppStatus
+  /** To find the person of a public request among her patients (INU-98). */
+  email?: string | null
+}
+
+/** Who asked on the public page (INU-98), for a request that has no patient until she approves it. */
+export interface PublicRequest {
+  name: string
+  email: string
+  phone: string
+  note: string | null
 }
 
 export interface Appointment {
@@ -39,6 +49,8 @@ export interface Appointment {
   ends_at: string
   price_eur: number | null
   status: AppointmentStatus
+  /** Set only on appointments that came from the public page. */
+  request?: PublicRequest | null
 }
 
 export type AgendaView = 'dia' | 'semana'
@@ -493,13 +505,13 @@ export function validatePeriod(
 }
 
 // ---------------------------------------------------------------------------
-// Requests from the app (INU-96): waiting for her approval
+// Requests from the app (INU-96) and from the public page (INU-98): waiting for her approval
 // ---------------------------------------------------------------------------
 
-/** Requests from the app still waiting, that have not ended yet, earliest first. */
+/** Requests still waiting, that have not ended yet, earliest first. */
 export function pendingRequests(appointments: Appointment[], now: Date = new Date()): Appointment[] {
   return appointments
-    .filter((a) => a.status === 'requested' && a.patient_id && Date.parse(a.ends_at) > now.getTime())
+    .filter((a) => a.status === 'requested' && (a.patient_id || a.request) && Date.parse(a.ends_at) > now.getTime())
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 }
 
@@ -511,9 +523,36 @@ export function decisionNotice(decision: 'confirmed' | 'declined', emailSent: bo
     : `${done} A paciente é avisada na app; o email não seguiu.`
 }
 
+/** A request from the public page, still without a patient: approving it needs one (INU-98). */
+export function needsPatient(a: Appointment): boolean {
+  return a.status === 'requested' && !a.patient_id && !!a.request
+}
+
+/** The patient with the same email as the request, to suggest linking her; null when there is none. */
+export function samePatient(request: PublicRequest, patients: AgendaPatient[]): AgendaPatient | null {
+  const email = request.email.trim().toLowerCase()
+  return patients.find((p) => p.email?.trim().toLowerCase() === email) ?? null
+}
+
+/** What she reads after deciding a public request: the answer goes only by email, and what is left for her to do. */
+export function publicDecisionNotice(
+  decision: 'confirmed' | 'declined',
+  emailSent: boolean,
+  { created, online }: { created: boolean; online: boolean },
+): string {
+  return [
+    decision === 'confirmed' ? 'Consulta confirmada.' : 'Pedido recusado.',
+    emailSent ? 'A resposta seguiu por email.' : 'O email não seguiu: avise a pessoa por telefone.',
+    ...(created ? ['A ficha foi criada: confirme nela o grupo (com ou sem GLP-1).'] : []),
+    ...(decision === 'confirmed' && online ? ['Envie-lhe o link da videochamada.'] : []),
+  ].join(' ')
+}
+
 /** The message after a failed decision, from the server function's code. */
 export function decisionError(code: string | undefined): string {
   if (code === 'not_requested') return 'Este pedido já não está à espera: a paciente cancelou-o ou já foi decidido.'
+  if (code === 'email_taken') return 'Já existe uma ficha com este email. Associe o pedido a essa paciente.'
+  if (code === 'needs_patient') return 'Escolha a ficha da paciente antes de aprovar.'
   if (code === 'not_allowed' || code === 'not_signed_in') return 'A sessão terminou ou não tem acesso. Entre de novo.'
   return 'Não foi possível guardar a decisão. Tente outra vez.'
 }

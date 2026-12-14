@@ -29,10 +29,14 @@ import { AgendaPage, SETTINGS_HREF } from './agenda/AgendaPage'
 import { AgendaSettings } from './agenda/AgendaSettings'
 import { HOURS_HREF, OpenHoursPage } from './agenda/OpenHoursPage'
 import { supabaseAgendaRepository } from './agenda/repository'
+import { BookingPage } from './booking/BookingPage'
+import { BookingConfirmPage } from './booking/BookingConfirmPage'
+import { readBookingRoute } from './booking/model'
+import { supabaseBookingRepository } from './booking/repository'
 import { ProfilePage } from './profile/ProfilePage'
 import { supabaseProfileRepository } from './profile/repository'
 
-/** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59) and the privacy policy (INU-22). */
+/** The website's pages, by address hash. Every page sits behind the two-step login (INU-6), except the consent page opened from an email link (INU-59), the public booking page (INU-98) and the privacy policy (INU-22). */
 export function Routes() {
   const [hash, setHash] = useState(() => window.location.hash)
 
@@ -43,12 +47,12 @@ export function Routes() {
   }, [])
 
   // One Supabase client for login and data, so the food base uses the signed-in session.
-  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests, agenda, profile } = useMemo(() => {
+  const { api, foods, patients, patient, plans, documents, measures, clinical, consults, needs, reports, consent, consentLink, dataRequests, agenda, profile, booking } = useMemo(() => {
     const config = readServerConfig(import.meta.env)
     if (!config)
       return {
         api: null, foods: null, patients: null, patient: null, plans: null, documents: null, measures: null,
-        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, agenda: null, profile: null,
+        clinical: null, consults: null, needs: null, reports: null, consent: null, consentLink: null, dataRequests: null, agenda: null, profile: null, booking: null,
       }
     const client = supabase(config)
     return {
@@ -68,6 +72,7 @@ export function Routes() {
       dataRequests: supabaseDataRequestsRepository(client),
       agenda: supabaseAgendaRepository(client),
       profile: supabaseProfileRepository(client),
+      booking: supabaseBookingRepository(client),
     }
   }, [])
 
@@ -77,7 +82,7 @@ export function Routes() {
   const open = readPatientRoute(hash)
   const section = readSection(hash, open !== null)
 
-  // The consent page is the one page without login: a patient opens it from the email's link (INU-59).
+  // The consent page has no login: a patient opens it from the email's link (INU-59).
   const consentToken = readConsentRoute(hash)
   if (consentToken !== null)
     return (
@@ -86,7 +91,20 @@ export function Routes() {
         <PrivacyFooter />
       </>
     )
-  // The privacy policy is open without login too: patients reach it from the consent page (INU-22).
+  // The public booking page: anyone asks for a consult without the app (INU-98).
+  const bookingRoute = readBookingRoute(hash)
+  if (bookingRoute)
+    return (
+      <>
+        {bookingRoute.token === null ? (
+          <BookingPage key={bookingRoute.slug} slug={bookingRoute.slug} repository={booking} />
+        ) : (
+          <BookingConfirmPage key={bookingRoute.token} slug={bookingRoute.slug} token={bookingRoute.token} repository={booking} />
+        )}
+        <PrivacyFooter />
+      </>
+    )
+  // The privacy policy is open without login too: patients reach it from the consent and booking pages (INU-22).
   if (hash === PRIVACY_HREF) return <PrivacyPage />
 
   return (

@@ -4,7 +4,14 @@
 
 export type Decision = 'confirmed' | 'declined'
 
-export type DecisionRefusal = 'not_signed_in' | 'bad_request' | 'not_allowed' | 'not_requested' | 'failed'
+export type DecisionRefusal =
+  | 'not_signed_in'
+  | 'bad_request'
+  | 'not_allowed'
+  | 'not_requested'
+  | 'needs_patient'
+  | 'email_taken'
+  | 'failed'
 
 export type DecisionAnswer = { ok: true; emailSent: boolean } | { ok: false; status: number; code: DecisionRefusal }
 
@@ -16,18 +23,31 @@ export interface DecisionRequest {
   decision: Decision
   /** Only with a refusal; shown only in the app. */
   message: string | null
+  /** Only when approving a public request (INU-98): a new patient, or the id of one of hers. */
+  patient: string | null
 }
 
-/** Reads the request body: the appointment's id, the decision and, for a refusal, an optional message. */
+/** The `patient` of a public request approved by creating her record. */
+export const NEW_PATIENT = 'new'
+
+/** Reads the request body: the appointment's id, the decision and, for a refusal, an optional message;
+ * for a public request, the patient. */
 export function readDecision(body: unknown): DecisionRequest | null {
   if (typeof body !== 'object' || body === null) return null
-  const { appointmentId, decision, message } = body as Record<string, unknown>
+  const { appointmentId, decision, message, patient } = body as Record<string, unknown>
   if (typeof appointmentId !== 'string' || !/^[0-9a-f-]{36}$/i.test(appointmentId)) return null
   if (decision !== 'confirmed' && decision !== 'declined') return null
   if (message !== undefined && message !== null && typeof message !== 'string') return null
+  if (patient !== undefined && patient !== null && patient !== NEW_PATIENT)
+    if (typeof patient !== 'string' || !/^[0-9a-f-]{36}$/i.test(patient)) return null
   const text = typeof message === 'string' ? message.trim() : ''
   if (text.length > MESSAGE_MAX) return null
-  return { appointmentId, decision, message: decision === 'declined' && text ? text : null }
+  return {
+    appointmentId,
+    decision,
+    message: decision === 'declined' && text ? text : null,
+    patient: decision === 'confirmed' && typeof patient === 'string' ? patient : null,
+  }
 }
 
 export interface NoticeLocation {
@@ -53,29 +73,46 @@ export function whenLabel(startsAt: string): string {
   return `${Number(p.day)} de ${MONTHS[Number(p.month) - 1]} às ${hour}h${p.minute === '00' ? '' : p.minute}`
 }
 
-/** Where: the office's name and address, or "Online" (the link of the room is only in the app). */
-export function whereLabel(location: NoticeLocation | null): string | null {
+/** The Lisbon date (YYYY-MM-DD) of an instant. */
+export function lisbonDate(at: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date(at))
+}
+
+/**
+ * Where: the office's name and address, or "Online". The link of the room never goes in an email: it is in the app, and
+ * someone without the app (INU-98) gets it from the professional.
+ */
+export function whereLabel(location: NoticeLocation | null, hasApp = true): string | null {
   if (!location) return null
-  if (location.kind === 'online') return 'Online. O link da videochamada está na app.'
+  if (location.kind === 'online')
+    return hasApp ? 'Online. O link da videochamada está na app.' : 'Online. A nutricionista envia-te o link da videochamada.'
   return location.address ? `${location.name}, ${location.address}` : location.name
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** The patient's email after a decision: the day, the time and the location only. Warm, no names, no message. */
+/**
+ * The patient's email after a decision: the day, the time and the location only. Warm, no names, no message.
+ * `publicPage` is set for a request from the public page (INU-98), by someone without the app: its address, or null.
+ */
 export function decisionEmail(
   decision: Decision,
   startsAt: string,
   location: NoticeLocation | null,
+  publicPage?: string | null,
 ): { subject: string; text: string; html: string } {
   const when = whenLabel(startsAt)
-  const where = whereLabel(location)
+  const hasApp = publicPage === undefined
+  const where = whereLabel(location, hasApp)
+  const another = hasApp
+    ? 'Abre a app para veres a resposta e escolheres outra hora.'
+    : `Podes escolher outra hora na página de marcações${publicPage ? `: ${publicPage}` : '.'}`
   const lines =
     decision === 'confirmed'
       ? [`A tua consulta de ${when} foi confirmada.`, ...(where ? [`Local: ${where}`] : []), 'Até breve!']
       : [
           `Não foi possível confirmar o teu pedido de consulta de ${when}.`,
-          'Abre a app para veres a resposta e escolheres outra hora.',
+          another,
         ]
   const subject = decision === 'confirmed' ? 'A tua consulta foi confirmada' : 'O teu pedido de consulta'
   return {

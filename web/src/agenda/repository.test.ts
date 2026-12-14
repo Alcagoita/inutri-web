@@ -99,12 +99,12 @@ describe('supabaseAgendaRepository', () => {
     )
   })
 
-  it('reads the requests from the app that have not ended, whatever their day', async () => {
+  it('reads the requests, from the app and the public page, that have not ended, whatever their day', async () => {
     const { db, calls } = fakeDb({ appointments: { data: [{ ...draft, id: 'r1', price_eur: '40.00', status: 'requested' }] } })
     const data = await supabaseAgendaRepository(db).load('2026-12-14T00:00:00.000Z', '2026-12-15T00:00:00.000Z')
     expect(data.requests[0]).toMatchObject({ id: 'r1', price_eur: 40 })
     const eqs = calls.filter((c) => c.table === 'appointments' && c.op === 'eq').map((c) => c.args)
-    expect(eqs).toEqual([['status', 'requested'], ['origin', 'app']])
+    expect(eqs).toEqual([['status', 'requested']])
     expect(calls.find((c) => c.table === 'appointments' && c.op === 'gt')?.args[0]).toBe('ends_at')
   })
 
@@ -162,6 +162,15 @@ describe('supabaseAgendaRepository', () => {
     expect(await supabaseAgendaRepository(db).decide('r1', 'declined', 'Nesse dia não posso.')).toEqual({ emailSent: false })
     expect(db.functions.invoke).toHaveBeenCalledWith('decide-appointment', {
       body: { appointmentId: 'r1', decision: 'declined', message: 'Nesse dia não posso.' },
+      region: 'eu-west-1',
+    })
+  })
+
+  it('sends the chosen patient only when approving a public request (INU-98)', async () => {
+    const { db } = fakeDb({}, async () => ({ data: { ok: true, emailSent: true }, error: null }))
+    await supabaseAgendaRepository(db).decide('r1', 'confirmed', null, 'new')
+    expect(db.functions.invoke).toHaveBeenCalledWith('decide-appointment', {
+      body: { appointmentId: 'r1', decision: 'confirmed', message: null, patient: 'new' },
       region: 'eu-west-1',
     })
   })

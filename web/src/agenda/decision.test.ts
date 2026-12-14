@@ -8,13 +8,20 @@ const FORBIDDEN = /peso|medi[cç]|dose|glp|ozempic|wegovy|mounjaro|kg\b|cintura|
 describe('readDecision', () => {
   it('reads the id and the decision, and keeps a message only with a refusal', () => {
     expect(readDecision({ appointmentId: ID, decision: 'confirmed', message: 'Até já' })).toEqual({
-      appointmentId: ID, decision: 'confirmed', message: null,
+      appointmentId: ID, decision: 'confirmed', message: null, patient: null,
     })
     expect(readDecision({ appointmentId: ID, decision: 'declined', message: '  Nesse dia não posso.  ' })).toEqual({
-      appointmentId: ID, decision: 'declined', message: 'Nesse dia não posso.',
+      appointmentId: ID, decision: 'declined', message: 'Nesse dia não posso.', patient: null,
     })
     expect(readDecision({ appointmentId: ID, decision: 'declined', message: '   ' })).toMatchObject({ message: null })
     expect(readDecision({ appointmentId: ID, decision: 'declined' })).toMatchObject({ message: null })
+  })
+
+  it('keeps the patient of a public request only when approving (INU-98)', () => {
+    expect(readDecision({ appointmentId: ID, decision: 'confirmed', patient: 'new' })).toMatchObject({ patient: 'new' })
+    expect(readDecision({ appointmentId: ID, decision: 'confirmed', patient: ID })).toMatchObject({ patient: ID })
+    expect(readDecision({ appointmentId: ID, decision: 'declined', patient: 'new' })).toMatchObject({ patient: null })
+    expect(readDecision({ appointmentId: ID, decision: 'confirmed', patient: 'outra' })).toBeNull()
   })
 
   it('refuses anything else', () => {
@@ -57,6 +64,18 @@ describe('decisionEmail', () => {
       expect(`${e.subject} ${e.text}`).not.toMatch(FORBIDDEN)
       expect(e.text).not.toMatch(/https?:/)
     }
+  })
+
+  it('never sends someone from the public page to the app (INU-98)', () => {
+    const at = '2026-12-12T10:00:00.000Z'
+    const online = decisionEmail('confirmed', at, { kind: 'online', name: 'Sala', address: null }, null)
+    const declined = decisionEmail('declined', at, null, 'https://site.example/#/marcar/exemplo')
+    const noAddress = decisionEmail('declined', at, null, null)
+    expect(online.text).toContain('A nutricionista envia-te o link da videochamada.')
+    expect(declined.text).toContain('https://site.example/#/marcar/exemplo')
+    expect(noAddress.text).toContain('na página de marcações.')
+    for (const e of [online, declined, noAddress]) expect(`${e.subject} ${e.text}`).not.toMatch(/\bapp\b/i)
+    for (const e of [online, declined, noAddress]) expect(`${e.subject} ${e.text}`).not.toMatch(FORBIDDEN)
   })
 
   it('escapes the place in the html', () => {
