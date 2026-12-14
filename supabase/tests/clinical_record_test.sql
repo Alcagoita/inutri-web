@@ -19,8 +19,8 @@ insert into public.patients (id, professional_id, auth_user_id, name, email, sta
 insert into public.patients (id, professional_id, name) values
   ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 'Gil Matos');
 
-insert into public.clinical_records (patient_id, goals, usual_medication) values
-  ('10000000-0000-0000-0000-000000000001', 'Objetivo inventado', 'Medicação inventada');
+insert into public.clinical_records (patient_id, profession, doctor) values
+  ('10000000-0000-0000-0000-000000000001', 'Profissão inventada', 'Médico inventado');
 insert into public.clinical_notes (patient_id, consult_date, text) values
   ('10000000-0000-0000-0000-000000000001', current_date - 7, 'Nota inventada');
 insert into public.clinical_attachments (patient_id, name, storage_path) values
@@ -52,10 +52,10 @@ select throws_ok(
     values ('10000000-0000-0000-0000-000000000001', current_date, 'Escrita pela paciente')$$,
   '42501', null, 'she cannot write a consult note');
 select throws_ok(
-  $$insert into public.clinical_records (patient_id, goals) values ('10000000-0000-0000-0000-000000000002', 'x')$$,
+  $$insert into public.clinical_records (patient_id, profession) values ('10000000-0000-0000-0000-000000000002', 'x')$$,
   '42501', null, 'she cannot write a clinical record');
 select is_empty(
-  $$update public.clinical_records set goals = 'mudado' returning patient_id$$,
+  $$update public.clinical_records set profession = 'mudado' returning patient_id$$,
   'she cannot change her clinical record');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('clinical', '10000000-0000-0000-0000-000000000001/b.pdf')$$,
@@ -78,7 +78,7 @@ select results_eq($$select count(*)::int from public.clinical_notes$$, array[1],
 select results_eq($$select count(*)::int from public.clinical_attachments$$, array[1], 'and the attachments');
 select results_eq($$select count(*)::int from storage.objects where bucket_id = 'clinical'$$, array[1], 'and the files');
 select lives_ok(
-  $$insert into public.clinical_records (patient_id, goals) values ('10000000-0000-0000-0000-000000000002', 'Objetivo inventado')$$,
+  $$insert into public.clinical_records (patient_id, profession) values ('10000000-0000-0000-0000-000000000002', 'Profissão inventada')$$,
   'she fills the record of a patient without the app');
 select lives_ok(
   $$insert into public.clinical_notes (patient_id, consult_date, text)

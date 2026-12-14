@@ -10,8 +10,9 @@ select is(
      -- consents and consent_requests have column privileges on purpose (INU-58): tested in consent_methods_test.sql.
      -- plan_meals, plan_meal_values and professionals too (INU-81): tested in patient_plan_test.sql.
      -- booking_requests too (INU-94): written only by server functions, tested in agenda_test.sql.
+     -- intake_requests and intake_responses too (INU-101): tested in anamnesis_test.sql.
      and c.relname not in ('consents', 'consent_requests', 'plan_meals', 'plan_meal_values', 'professionals',
-                           'booking_requests')
+                           'booking_requests', 'intake_requests', 'intake_responses')
      and not (has_table_privilege('authenticated', c.oid, 'select')
               and has_table_privilege('authenticated', c.oid, 'insert')
               and has_table_privilege('authenticated', c.oid, 'update')
