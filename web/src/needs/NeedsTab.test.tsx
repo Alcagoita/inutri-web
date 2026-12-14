@@ -23,6 +23,7 @@ function fakeRepository(data: StartingData = start(), assessments: Assessment[] 
   const repo: NeedsRepository = {
     load: async () => ({ ...data, assessments: list }),
     latest: async () => list[0] ?? null,
+    person: async () => data.record,
     save: async (_id, a) => {
       saved.push(a)
       list = [...list, { ...a, id: `a${list.length + 1}`, created_at: '2026-12-05T10:00:00Z' }]

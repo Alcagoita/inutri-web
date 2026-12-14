@@ -37,6 +37,7 @@ import type { ProfileRepository } from '../profile/repository'
 import { shortDate } from '../patients/model'
 import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
+import type { Person } from './microTargets'
 import { PlanTargets } from './PlanTargets'
 import { PatientPlan } from './PatientPlan'
 
@@ -132,6 +133,8 @@ export function PlanSheet({
   const [busy, setBusy] = useState(false)
   // undefined while loading or without the repository; null when there is no calculation yet.
   const [assessment, setAssessment] = useState<Assessment | null | undefined>(undefined)
+  // undefined while loading, without the repository or when it fails: the sums then show without targets.
+  const [person, setPerson] = useState<Person | null | undefined>(undefined)
   const [needsError, setNeedsError] = useState<string | null>(null)
   const [contacts, setContacts] = useState<Profile | null>(null)
 
@@ -177,6 +180,10 @@ export function PlanSheet({
     needs
       .latest(patient.id)
       .then(setAssessment)
+      .catch((e) => setNeedsError(message(e)))
+    needs
+      .person(patient.id)
+      .then(setPerson)
       .catch((e) => setNeedsError(message(e)))
   }, [needs, patient.id])
 
@@ -340,7 +347,16 @@ export function PlanSheet({
         </div>
       ) : (
         <>
-          {day && <PlanTargets patientId={patient.id} day={day} micro={dayMicronutrients(sheet.meals)} assessment={assessment} />}
+          {day && (
+            <PlanTargets
+              patientId={patient.id}
+              day={day}
+              micro={dayMicronutrients(sheet.meals)}
+              assessment={assessment}
+              person={person}
+              today={today}
+            />
+          )}
 
           <div className="card plan-period">
             <h3>Período e terapêutica</h3>
