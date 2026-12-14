@@ -158,6 +158,7 @@ describe('PlanSheet', () => {
     expect(paper).toHaveTextContent('Este plano foi feito para ti')
     // "O teu dia": the patient plan (INU-82), the text with the quantity first and the meal's totals, not the calculations.
     expect(within(paper).getByRole('heading', { name: 'O teu dia', hidden: true })).toBeInTheDocument()
+    expect(paper.querySelector('.print-meal .print-icon')).toHaveAttribute('data-icon', 'sun')
     expect(paper).toHaveTextContent('40 g de flocos de aveia')
     expect(paper).toHaveTextContent('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
@@ -178,6 +179,10 @@ describe('PlanSheet', () => {
     const paper = document.querySelector('.plan-print') as HTMLElement
     expect(await within(paper).findByText('Dra. Teste Exemplo · Cédula profissional 0000N · 910 000 000 · teste@example.com')).toBeInTheDocument()
     expect(paper).toHaveTextContent('Próxima consulta15 de janeiro de 2027')
+    // On the cover, her name and under it the contacts (INU-114).
+    expect(paper.querySelector('.print-cover-foot')).toHaveTextContent(
+      'Dra. Teste ExemploCédula profissional 0000N · 910 000 000 · teste@example.com',
+    )
   })
 
   it('shows the targets of the last calculation at the top of the sheet, next to the sums, as she edits', async () => {

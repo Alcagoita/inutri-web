@@ -1,6 +1,6 @@
 import { INSA_SOURCE } from '../foods/insa'
 import type { PlanFood, Sheet } from './model'
-import { footerLine, gramsLabel, longDate, printPlan } from './print'
+import { contactLine, footerLine, gramsLabel, longDate, mealIcon, printPlan } from './print'
 
 // Made-up patient, foods and plan only.
 const oats: PlanFood = { id: 'f1', name: 'Flocos de aveia', source: 'insa', kcal: 380, protein_g: 13, carbs_g: 60, fat_g: 7, fibre_g: 10, sugars_g: 1, saturated_fat_g: 1.2, calcium_mg: 50 }
@@ -32,6 +32,7 @@ describe('printPlan', () => {
           key: 'm1',
           name: 'Pequeno-almoço',
           time: '',
+          icon: 'sun',
           lines: ['40 g de flocos de aveia', '125,5 g de iogurte natural'],
           values: '227 kcal · proteína 17,8 g · hidratos 29,0 g · gordura 2,8 g',
         },
@@ -39,6 +40,7 @@ describe('printPlan', () => {
       ],
       note: 'Beber água ao longo do dia.',
       signature: 'Dra. Teste Exemplo',
+      contacts: 'Cédula profissional 0000N · 910 000 000 · teste@example.com',
       footer: 'Dra. Teste Exemplo · Cédula profissional 0000N · 910 000 000 · teste@example.com',
       source: INSA_SOURCE,
     })
@@ -65,8 +67,8 @@ describe('printPlan', () => {
       '2026-12-04',
     )
     expect(p.meals).toEqual([
-      { key: 'm1', name: 'Almoço', time: '13h30', lines: ['Sopa de legumes', 'Um prato de peixe'], values: null },
-      { key: 'm2', name: 'Ceia', time: '22h', lines: ['125 g de iogurte natural'], values: '75 kcal · proteína 12,5 g · hidratos 5,0 g · gordura 0,0 g' },
+      { key: 'm1', name: 'Almoço', time: '13h30', icon: 'plate', lines: ['Sopa de legumes', 'Um prato de peixe'], values: null },
+      { key: 'm2', name: 'Ceia', time: '22h', icon: 'cutlery', lines: ['125 g de iogurte natural'], values: '75 kcal · proteína 12,5 g · hidratos 5,0 g · gordura 0,0 g' },
     ])
     // The INSA food is only in the meal whose values are hidden: no source line.
     expect(p.source).toBeNull()
@@ -88,6 +90,7 @@ describe('printPlan', () => {
     const p = printPlan(sheet({ note: '   ' }), { name: 'Eva' }, { name: '  ', license_number: ' ', phone: null }, '2026-12-04')
     expect(p.note).toBeNull()
     expect(p.signature).toBeNull()
+    expect(p.contacts).toBeNull()
     expect(p.footer).toBe('Nutricionista')
     expect(printPlan(sheet(), { name: 'Eva' }, null, '2026-12-04').footer).toBe('Nutricionista')
   })
@@ -97,6 +100,35 @@ describe('printPlan', () => {
     expect(JSON.stringify(p)).not.toMatch(/1980|allergies|alergia|92[,.]4/i)
     // Nor values per food: only the meal's totals.
     expect(JSON.stringify(p)).not.toMatch(/380 kcal|60 kcal/)
+  })
+})
+
+describe('mealIcon', () => {
+  it.each([
+    ['Pequeno-almoço', 'sun'],
+    ['pequeno almoco', 'sun'],
+    ['Meio da manhã', 'apple'],
+    ['Lanche da manhã', 'apple'],
+    ['Almoço', 'plate'],
+    ['ALMOÇO', 'plate'],
+    ['Lanche', 'cookie'],
+    ['Lanche da tarde', 'cookie'],
+    [' Jantar ', 'moon'],
+    ['Almoc\u0327o', 'plate'],
+  ])('%s: %s', (name, icon) => {
+    expect(mealIcon(name)).toBe(icon)
+  })
+
+  it('uses the cutlery for any other name', () => {
+    for (const name of ['Ceia', 'Pré-treino', 'Refeição 1', '']) expect(mealIcon(name)).toBe('cutlery')
+  })
+})
+
+describe('contactLine', () => {
+  it('has only what she filled in, without her name', () => {
+    expect(contactLine({ name: 'Dra. Teste', phone: ' 910 000 000 ' })).toBe('910 000 000')
+    expect(contactLine({ name: 'Dra. Teste' })).toBeNull()
+    expect(contactLine(null)).toBeNull()
   })
 })
 
