@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(51);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'prof.a@exemplo.pt', now()),
@@ -51,6 +51,11 @@ select is(
    from unnest(array['585', '586', '587', '588', '593', '594', '471', '1900000058', '1900000059']) code),
   array['cereais_tuberculos']::public.food_group[],
   'potatoes and the other INSA tubers are in legumes but belong to cereais_tuberculos');
+select results_eq(
+  $$select public.insa_food_group('outros', '240007')::text, public.insa_food_group('outros', '250025')::text,
+           public.insa_food_group('outros', '545')::text, public.insa_food_group('leguminosas', '2120000008')::text$$,
+  $$values ('laticinios', 'laticinios', 'proteina', 'gorduras')$$,
+  'plant-based drinks and yoghurts, tofu, and tahini go to the groups chosen in the review');
 select is(public.insa_food_group('outros', '586'), 'outros',
           'a tuber the professional moved to another section follows her section');
 

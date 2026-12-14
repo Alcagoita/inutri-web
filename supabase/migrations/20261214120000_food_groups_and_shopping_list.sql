@@ -14,9 +14,11 @@ comment on column public.foods.food_group is
   'Null = not classified yet (only foods added by hand). Takes the place of section (INU-110).';
 
 -- The group of an INSA food. The import (web/src/foods/insa.ts) works section out from the INSA groups, and the
--- professional may have corrected it, so each section gives its group, except one thing section lost: the INSA group
--- "Raízes amiláceas ou tubérculos e seus produtos, plantas sacarinas" was put in legumes, together with
--- "Produtos hortícolas e derivados". Its foods (INSA v7.1) are told apart by their INSA code.
+-- professional may have corrected it, so each section gives its group, except these foods, told apart by their INSA code (v7.1):
+-- - the INSA group "Raízes amiláceas ou tubérculos e seus produtos, plantas sacarinas", which the import put in
+--   legumes together with "Produtos hortícolas e derivados";
+-- - plant-based drinks and yoghurts, meat substitutes, and processed nuts and seeds, where a shopper looks for them
+--   (Inês Nascimento, review of INU-111).
 create function public.insa_food_group(p_section public.food_section, p_insa_code text) returns public.food_group
 language sql immutable set search_path = '' as $$
   select case
@@ -31,6 +33,33 @@ language sql immutable set search_path = '' as $$
       '1900000058',  -- Mandioca crua
       '1900000059'   -- Inhame cru
     ) then 'cereais_tuberculos'
+    when p_section = 'outros' and p_insa_code in (
+      '542',         -- Bebida vegetal à base de soja natural, sem açúcar e sem sal (alternativa ao leite)
+      '543',         -- Bebida vegetal à base de soja com açúcar, com cálcio, sal e aromas (alternativa ao leite)
+      '544',         -- Bebida vegetal à base de soja com açúcar, sal e aromas (alternativa ao leite)
+      '240005',      -- Bebida vegetal à base de soja (alternativa ao leite)
+      '240006',      -- Bebida vegetal à base de arroz (alternativa ao leite)
+      '240007',      -- Bebida vegetal à base de aveia (alternativa ao leite)
+      '240008',      -- Bebida vegetal à base de aveia, 0% de açúcar (alternativa ao leite)
+      '240009',      -- Bebida vegetal à base de aveia, com açúcares adicionados (alternativa ao leite)
+      '250001',      -- Bebida vegetal à base de amêndoa, 0% açúcares (alternativa ao leite)
+      '250002',      -- Bebida vegetal à base de amêndoa (alternativa ao leite)
+      '250003',      -- Bebida vegetal à base de amêndoa, com aroma a chocolate (alternativa ao leite)
+      '250025',      -- Alternativa vegetal ao iogurte à base de coco, sem açúcar
+      '2122000001'   -- Alternativa vegetal ao iogurte à base de soja
+    ) then 'laticinios'
+    when p_section = 'outros' and p_insa_code in (
+      '545',         -- Tofu simples
+      '546',         -- Tofu frito com azeite
+      '547',         -- Tofu frito com óleo de milho
+      '2122000004',  -- Seitan
+      '2122000007'   -- Salsicha de soja
+    ) then 'proteina'
+    when p_section = 'leguminosas' and p_insa_code in (
+      '643',         -- Coco seco, ralado
+      '707',         -- Castanha pilada
+      '2120000008'   -- Tahini
+    ) then 'gorduras'
     when p_section = 'carne_peixe_ovos' then 'proteina'
     when p_section = 'laticinios' then 'laticinios'
     when p_section = 'fruta' then 'fruta'
