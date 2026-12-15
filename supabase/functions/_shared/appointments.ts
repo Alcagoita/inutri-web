@@ -1,4 +1,4 @@
-// INU-96: rules of the decide-appointment Edge Function, shared by the website (Vitest) and Deno. No imports.
+// INU-96, INU-97: rules of the decide-appointment and waitlist-offer-email Edge Functions, shared by the website (Vitest) and Deno. No imports.
 // docs/modelo-de-dados.md in inutri, "Agenda": notices carry the day, the time and the location, never health data,
 // never the professional's message (which only the app shows).
 
@@ -120,4 +120,33 @@ export function decisionEmail(
     text: lines.join('\n\n'),
     html: lines.map((l) => `<p>${escape(l)}</p>`).join('\n'),
   }
+}
+
+// ---------------------------------------------------------------------------
+// INU-97: the email when a time is offered to someone on the waiting list (waitlist-offer-email Edge Function)
+// ---------------------------------------------------------------------------
+
+/** Reads the call from the database: only the id of the waiting-list row. */
+export function readOffer(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null) return null
+  const { waitlistId } = body as Record<string, unknown>
+  return typeof waitlistId === 'string' && /^[0-9a-f-]{36}$/i.test(waitlistId) ? waitlistId : null
+}
+
+/** Whether the caller knows the shared secret. Never true without a secret set. Takes the same time for any guess. */
+export function sameSecret(given: string | null, expected: string | undefined): boolean {
+  if (!expected || !given || given.length !== expected.length) return false
+  let different = 0
+  for (let i = 0; i < expected.length; i++) different |= given.charCodeAt(i) ^ expected.charCodeAt(i)
+  return different === 0
+}
+
+/** The email of an offer: the day and the time only. The app shows the rest, and where she asks for it. */
+export function offerEmail(startsAt: string): { subject: string; text: string; html: string } {
+  const lines = [
+    `Abriu uma vaga mais cedo: ${whenLabel(startsAt)}.`,
+    'Se te der jeito, abre a app e pede esta hora. A tua nutricionista confirma o pedido.',
+    'A vaga fica para quem a pedir primeiro.',
+  ]
+  return { subject: 'Abriu uma vaga mais cedo', text: lines.join('\n\n'), html: lines.map((l) => `<p>${escape(l)}</p>`).join('\n') }
 }

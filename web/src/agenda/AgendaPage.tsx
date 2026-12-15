@@ -29,6 +29,7 @@ import {
 } from './model'
 import type { AgendaData, AgendaRepository } from './repository'
 import { HOURS_HREF } from './OpenHoursPage'
+import { WAITLIST_HREF } from './WaitlistPage'
 import { MESSAGE_MAX, NEW_PATIENT, type Decision } from '../../../supabase/functions/_shared/appointments'
 import { TimeField } from '../time/TimeField'
 
@@ -364,6 +365,9 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
           </button>
           <a className="link" href={HOURS_HREF}>
             Horários abertos
+          </a>
+          <a className="link" href={WAITLIST_HREF}>
+            Lista de espera
           </a>
           <a className="link" href={SETTINGS_HREF}>
             Tipos de consulta e locais

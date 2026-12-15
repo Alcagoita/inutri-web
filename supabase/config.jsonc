@@ -459,9 +459,11 @@
   },
 
   // Edge Functions. The consent page has no login, so its function accepts calls without a session (INU-59).
-  // The same goes for the public booking page (INU-98).
+  // The waiting-list email is called by the database, with a shared secret instead of a session (INU-97).
+  // The public booking page has no login either (INU-98).
   "functions": {
     "consent-link": { "verify_jwt": false },
+    "waitlist-offer-email": { "verify_jwt": false },
     "public-booking": { "verify_jwt": false }
   },
 

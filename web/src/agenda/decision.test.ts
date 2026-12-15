@@ -1,5 +1,5 @@
-// Rules of the decide-appointment Edge Function (supabase/functions/decide-appointment). Made-up data only.
-import { decisionEmail, MESSAGE_MAX, readDecision, whenLabel, whereLabel } from '../../../supabase/functions/_shared/appointments'
+// Rules of the decide-appointment and waitlist-offer-email Edge Functions (supabase/functions). Made-up data only.
+import { decisionEmail, MESSAGE_MAX, offerEmail, readDecision, readOffer, sameSecret, whenLabel, whereLabel } from '../../../supabase/functions/_shared/appointments'
 
 const ID = '0b6f2f4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
 // Health data and advice never go in an email (CLAUDE.md rules 11 and 12).
@@ -81,5 +81,31 @@ describe('decisionEmail', () => {
   it('escapes the place in the html', () => {
     const email = decisionEmail('confirmed', '2026-12-12T10:00:00.000Z', { kind: 'in_person', name: 'A & B <Sala>', address: null })
     expect(email.html).toContain('A &amp; B &lt;Sala&gt;')
+  })
+})
+
+describe('the email of a waiting-list offer (INU-97)', () => {
+  it('says the day and the time only, without health data or links', () => {
+    const email = offerEmail('2026-12-18T10:00:00.000Z')
+    expect(email.subject).toBe('Abriu uma vaga mais cedo')
+    expect(email.text).toContain('Abriu uma vaga mais cedo: 18 de dezembro às 10h.')
+    expect(email.text).toContain('A tua nutricionista confirma o pedido.')
+    expect(`${email.subject} ${email.text}`).not.toMatch(FORBIDDEN)
+    expect(email.html).not.toMatch(/https?:/)
+  })
+
+  it('reads only the id of the row', () => {
+    expect(readOffer({ waitlistId: ID, email: 'outra@exemplo.pt' })).toBe(ID)
+    expect(readOffer({ waitlistId: 'x' })).toBeNull()
+    expect(readOffer(null)).toBeNull()
+  })
+
+  it('accepts only the secret that is set', () => {
+    expect(sameSecret('inventado', 'inventado')).toBe(true)
+    expect(sameSecret('inventadO', 'inventado')).toBe(false)
+    expect(sameSecret('invent', 'inventado')).toBe(false)
+    expect(sameSecret(null, 'inventado')).toBe(false)
+    expect(sameSecret('', '')).toBe(false)
+    expect(sameSecret('x', undefined)).toBe(false)
   })
 })

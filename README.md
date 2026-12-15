@@ -38,6 +38,16 @@ Deactivating sets the status to `deactivated`: the access rules hide all her dat
 **One-time setup (an owner), after merging:**
 `npx supabase functions deploy invite-patient --project-ref <ref>`
 
+## Waiting list for an earlier consult (INU-97)
+A patient joins the list in the app. The database does the rest (migration `20261213200000`): when an appointment is cancelled, declined or moved, or a period opens, every patient on the list it fits is offered the time at the same time (the order they joined gives no priority; each is offered the earliest time that fits her); the app shows the offer and an email goes out with the day and the time only. The list is at `#/agenda/lista-de-espera`, where the professional can also offer a free time by hand. An offer holds nothing: the first to request the time gets it, the others go back to waiting, and the request still needs her approval.
+
+The email leaves from the database, because an offer can come from another patient's phone: it calls the Edge Function `waitlist-offer-email` (EU) with the id of the row and a shared secret. Without the setup below, offers still show in the app and no email leaves.
+
+**One-time setup (an owner), after the migration is applied:**
+1. Make up a long random value and keep it in the password manager. In the dashboard, Edge Functions → Secrets: `WAITLIST_EMAIL_SECRET` with that value (`BREVO_API_KEY` and `AGENDA_EMAIL_FROM` are the same as for the other emails).
+2. `npx supabase functions deploy waitlist-offer-email --project-ref <ref>`
+3. In the dashboard, Integrations → Vault, two secrets: `waitlist_email_secret` with the same value, and `waitlist_email_url` with `https://<ref>.supabase.co/functions/v1/waitlist-offer-email`.
+
 ## Public booking page (INU-98)
 `#/marcar/<slug>` on the website, without login: the free times by consult type and place, and a request with name, email, phone and an optional note. The page never reads a table. Free times come from `public_free_slots`; the rest goes through the Edge Function `public-booking` (EU), which stores the request and sends a confirmation email by Brevo. The request reaches the agenda only after the person confirms the email, within 24 hours. Limits: 3 requests a day per email, 10 per network address. Requests nobody confirmed are deleted the next time the function is called.
 
