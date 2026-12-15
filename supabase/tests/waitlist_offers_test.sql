@@ -186,7 +186,7 @@ select lives_ok(
   $$update public.appointments set starts_at = pg_temp.at(20, '09:00'), ends_at = pg_temp.at(20, '10:00')
       where id = '60000000-0000-0000-0000-000000000004'$$,
   'and moves it to another day');
-select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, offered 09:00', 'the old time goes to everyone it fits');
+select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, waiting', 'the old time is offered again, but not to the patient whose request for it was declined');
 
 -- ---------------------------------------------------------------------------
 -- Offering by hand
