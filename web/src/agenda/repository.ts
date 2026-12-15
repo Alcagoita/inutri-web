@@ -25,7 +25,7 @@ export interface AgendaData extends AgendaSettings {
   /** Every patient, in any app status (INU-93): she books for patients without the app too. */
   patients: AgendaPatient[]
   appointments: Appointment[]
-  /** Requests from the app still waiting for her (INU-96), whatever their day. */
+  /** Requests from the app (INU-96) and the public page (INU-98) still waiting for her, whatever their day. */
   requests: Appointment[]
 }
 
@@ -55,8 +55,11 @@ export interface AgendaRepository {
   savePeriod(draft: PeriodDraft): Promise<void>
   /** Closes a period: appointments already made stay. */
   removePeriod(id: string): Promise<void>
-  /** Approves or declines a request (server function: the patient gets an email). Says whether the email left. */
-  decide(id: string, decision: Decision, message: string | null): Promise<{ emailSent: boolean }>
+  /**
+   * Approves or declines a request (server function: the patient gets an email). Says whether the email left.
+   * Approving a public request (INU-98) needs `patient`: NEW_PATIENT or the id of one of hers.
+   */
+  decide(id: string, decision: Decision, message: string | null, patient?: string): Promise<{ emailSent: boolean }>
   /** The waiting list (INU-97). */
   waitlist(): Promise<WaitlistData>
   /** Free times of a consult type in [from, to), at most 93 days. */
@@ -85,7 +88,8 @@ const price = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 const TYPE_COLUMNS = 'id, name, duration_minutes, price_eur, active'
 const LOCATION_COLUMNS = 'id, kind, name, address, meeting_url, active'
-const APPOINTMENT_COLUMNS = 'id, patient_id, consult_type_id, location_id, starts_at, ends_at, price_eur, status'
+const APPOINTMENT_COLUMNS =
+  'id, patient_id, consult_type_id, location_id, starts_at, ends_at, price_eur, status, request:booking_requests(name, email, phone, note)'
 const WAITLIST_COLUMNS = 'id, patient_id, consult_type_id, until_date, created_at, status, offered_at, offered_starts_at'
 const PERIOD_COLUMNS =
   'id, location_id, on_date, weekday, valid_from, valid_until, starts_at, ends_at, availability_consult_types(consult_type_id)'
@@ -94,7 +98,8 @@ const REGION = FunctionRegion.EuWest1
 
 type PeriodRow = Omit<Period, 'consult_type_ids'> & { availability_consult_types: { consult_type_id: string }[] | null }
 
-const toAppointments = (rows: Appointment[]) => rows.map((a) => ({ ...a, price_eur: price(a.price_eur) }))
+// The client types an embedded row as a list; a request belongs to one appointment, so the server sends one object.
+const toAppointments = (rows: unknown) => (rows as Appointment[]).map((a) => ({ ...a, price_eur: price(a.price_eur) }))
 
 export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
   async function professionalId(doing: string): Promise<string> {
@@ -122,7 +127,7 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
       const doing = 'carregar a agenda'
       const [base, patients, appointments, requests] = await Promise.all([
         settings(),
-        db.from('patients').select('id, name, status').order('name'),
+        db.from('patients').select('id, name, status, email').order('name'),
         db
           .from('appointments')
           .select(APPOINTMENT_COLUMNS)
@@ -133,15 +138,14 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
           .from('appointments')
           .select(APPOINTMENT_COLUMNS)
           .eq('status', 'requested')
-          .eq('origin', 'app')
           .gt('ends_at', new Date().toISOString())
           .order('starts_at'),
       ])
       return {
         ...base,
         patients: check(patients, doing) as AgendaPatient[],
-        appointments: toAppointments(check(appointments, doing) as Appointment[]),
-        requests: toAppointments(check(requests, doing) as Appointment[]),
+        appointments: toAppointments(check(appointments, doing)),
+        requests: toAppointments(check(requests, doing)),
       }
     },
 
@@ -221,9 +225,9 @@ export function supabaseAgendaRepository(db: SupabaseClient): AgendaRepository {
       check(await db.from('availability').delete().eq('id', id), 'fechar o horário')
     },
 
-    async decide(id, decision, message) {
+    async decide(id, decision, message, patient) {
       const { data, error } = await db.functions.invoke('decide-appointment', {
-        body: { appointmentId: id, decision, message },
+        body: { appointmentId: id, decision, message, ...(patient ? { patient } : {}) },
         region: REGION,
       })
       if (!error) return { emailSent: !!(data as { emailSent?: boolean } | null)?.emailSent }

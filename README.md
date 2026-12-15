@@ -47,3 +47,12 @@ The email leaves from the database, because an offer can come from another patie
 1. Make up a long random value and keep it in the password manager. In the dashboard, Edge Functions → Secrets: `WAITLIST_EMAIL_SECRET` with that value (`BREVO_API_KEY` and `AGENDA_EMAIL_FROM` are the same as for the other emails).
 2. `npx supabase functions deploy waitlist-offer-email --project-ref <ref>`
 3. In the dashboard, Integrations → Vault, two secrets: `waitlist_email_secret` with the same value, and `waitlist_email_url` with `https://<ref>.supabase.co/functions/v1/waitlist-offer-email`.
+
+## Public booking page (INU-98)
+`#/marcar/<slug>` on the website, without login: the free times by consult type and place, and a request with name, email, phone and an optional note. The page never reads a table. Free times come from `public_free_slots`; the rest goes through the Edge Function `public-booking` (EU), which stores the request and sends a confirmation email by Brevo. The request reaches the agenda only after the person confirms the email, within 24 hours. Limits: 3 requests a day per email, 10 per network address. Requests nobody confirmed are deleted the next time the function is called.
+
+The professional approves it in the agenda by creating the patient (`no_app`) or linking one of hers, or declines it. The answer goes by email (`decide-appointment`), never with health data or the video-room link.
+
+**One-time setup (an owner), after merging:**
+1. `npx supabase functions deploy public-booking --project-ref <ref>` and `npx supabase functions deploy decide-appointment --project-ref <ref>`. Secrets: `BREVO_API_KEY`, `AGENDA_EMAIL_FROM` (or `CONSENT_EMAIL_FROM`) and `SITE_URL`.
+2. Give the professional her address, in the SQL editor (lowercase letters, digits and hyphens): `update public.professionals set booking_slug = '<slug>' where email = '<email>';`. Set it to `null` to close the page.

@@ -23,8 +23,8 @@ insert into public.patients (id, professional_id, auth_user_id, name, email, on_
   ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c2', 'Bruno Costa', 'bruno.c@exemplo.pt', false, 'active'),
   ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 'Carla Sousa', 'carla.s@exemplo.pt', false, 'deactivated');
 
-insert into public.clinical_records (patient_id, goals) values
-  ('10000000-0000-0000-0000-000000000001', 'Objetivo inventado');
+insert into public.clinical_records (patient_id, profession) values
+  ('10000000-0000-0000-0000-000000000001', 'Profissão inventada');
 insert into public.measurements (patient_id, measured_on, kind, value, unit, recorded_by, status) values
   ('10000000-0000-0000-0000-000000000001', '2026-11-01', 'weight', 82.4, 'kg', 'professional', 'confirmed'),
   ('10000000-0000-0000-0000-000000000002', '2026-11-01', 'weight', 95.0, 'kg', 'professional', 'confirmed'),

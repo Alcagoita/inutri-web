@@ -65,7 +65,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1', 'aal2');
 set local role authenticated;
 select is((select count(*)::int from public.patients where status = 'no_app'), 2, 'professional reads her no_app patients');
 select lives_ok(
-  $$insert into public.clinical_records (patient_id, goals) values ('10000000-0000-0000-0000-000000000002', 'Objetivo inventado')$$,
+  $$insert into public.clinical_records (patient_id, profession) values ('10000000-0000-0000-0000-000000000002', 'Profissão inventada')$$,
   'professional writes the clinical record of a no_app patient');
 select lives_ok(
   $$insert into public.measurements (patient_id, measured_on, kind, value, unit, recorded_by, status)

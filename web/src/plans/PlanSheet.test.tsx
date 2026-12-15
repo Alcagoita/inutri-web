@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanSheet } from './PlanSheet'
 import type { Plan, PlanFood, PlanVersion, SheetMeal } from './model'
+import type { Person } from './microTargets'
 import type { PlanRepository } from './repository'
 import type { Assessment } from '../needs/model'
 import type { NeedsRepository } from '../needs/repository'
@@ -45,11 +46,12 @@ const calculation: Assessment = {
   age_years: 42, waist_cm: null, activity_factor: 1.55, objective: 'lose', glp1: true, target_kcal: 1700, protein_pct: 25,
   carbs_pct: 45, fat_pct: 30,
 }
-const needsRepository = (latest: Assessment | null): NeedsRepository => ({
+const needsRepository = (latest: Assessment | null, person: Person | null = { sex: 'female', birth_date: '1984-03-12' }): NeedsRepository => ({
   load: async () => {
     throw new Error('not used here')
   },
   latest: async () => latest,
+  person: async () => person,
   save: async () => undefined,
   remove: async () => undefined,
 })
@@ -158,6 +160,7 @@ describe('PlanSheet', () => {
     expect(paper).toHaveTextContent('Este plano foi feito para ti')
     // "O teu dia": the patient plan (INU-82), the text with the quantity first and the meal's totals, not the calculations.
     expect(within(paper).getByRole('heading', { name: 'O teu dia', hidden: true })).toBeInTheDocument()
+    expect(paper.querySelector('.print-meal .print-icon')).toHaveAttribute('data-icon', 'sun')
     expect(paper).toHaveTextContent('40 g de flocos de aveia')
     expect(paper).toHaveTextContent('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
@@ -178,6 +181,10 @@ describe('PlanSheet', () => {
     const paper = document.querySelector('.plan-print') as HTMLElement
     expect(await within(paper).findByText('Dra. Teste Exemplo · Cédula profissional 0000N · 910 000 000 · teste@example.com')).toBeInTheDocument()
     expect(paper).toHaveTextContent('Próxima consulta15 de janeiro de 2027')
+    // On the cover, her name and under it the contacts (INU-114).
+    expect(paper.querySelector('.print-cover-foot')).toHaveTextContent(
+      'Dra. Teste ExemploCédula profissional 0000N · 910 000 000 · teste@example.com',
+    )
   })
 
   it('shows the targets of the last calculation at the top of the sheet, next to the sums, as she edits', async () => {
@@ -208,7 +215,7 @@ describe('PlanSheet', () => {
     expect(row('Proteína').getByText('faltam 41')).toBeInTheDocument()
     expect(row('Hidratos de carbono').getByText('mais 109')).toBeInTheDocument()
     expect(row('Gordura').getByText('faltam 22')).toBeInTheDocument()
-    // Micronutrients: the day sums only. 500 g of oats: 50 g fibre, 5 g sugars, 6 g saturated fat, 250 mg calcium.
+    // Micronutrients: the day sums. 500 g of oats: 50 g fibre, 5 g sugars, 6 g saturated fat, 250 mg calcium.
     const micro = top
     expect(micro.getByText('Fibra').nextSibling).toHaveTextContent('50,0 g')
     expect(micro.getByText('Açúcares').nextSibling).toHaveTextContent('5,0 g')
@@ -217,7 +224,7 @@ describe('PlanSheet', () => {
 
     // Only for the professional: the printout (and so the PDF) never carries it.
     const paper = document.querySelector('.plan-print') as HTMLElement
-    expect(paper).not.toHaveTextContent(/Metas|meta|faltam|Micronutrientes/)
+    expect(paper).not.toHaveTextContent(/Metas|meta|faltam|máximo|referência|Micronutrientes/)
   })
 
   it('without a calculation, says so and links to the Cálculos tab; a food without a value makes a sum incomplete', async () => {
@@ -231,6 +238,46 @@ describe('PlanSheet', () => {
     // The yoghurt has no saturated fat value: the sum counts the oats only and says so.
     expect(top.getByText('Gordura saturada').nextSibling).toHaveTextContent('0,5 g · sem valor em 1 alimento')
     expect(top.getByText('Cálcio').nextSibling).toHaveTextContent('170,0 mg')
+  })
+
+  it('shows the six micronutrient targets with sum and difference, as she edits, even without a calculation (INU-109)', async () => {
+    const user = userEvent.setup()
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null)} />)
+    const micro = within(await screen.findByRole('table', { name: 'Micronutrientes' }))
+    expect(await micro.findByRole('columnheader', { name: 'Meta de referência' })).toBeInTheDocument()
+    const cells = (label: string) =>
+      within(micro.getByText(label).closest('tr')!).getAllByRole('cell').map((c) => c.textContent)
+
+    // 40 g of oats: 152 kcal, 4 g fibre, 20 mg calcium, 0.4 g sugars, 0.5 g saturated fat.
+    expect(cells('Fibra')).toEqual(['Fibra', '4,0 g', 'mínimo 25 g', 'faltam 21 g'])
+    expect(cells('Cálcio')).toEqual(['Cálcio', '20,0 mg', 'mínimo 950 mg', 'faltam 930 mg'])
+    expect(cells('Gordura saturada').slice(1)).toEqual(['0,5 g', 'menos de 1,7 g · 10 % da energia do plano', 'abaixo do máximo em 1,2 g'])
+    expect(micro.getByText('A soma é de açúcares totais; a referência da OMS é para açúcares livres.')).toBeInTheDocument()
+    // The food base keeps no iron and no sodium: the target shows, the sum is never 0.
+    expect(cells('Ferro')).toEqual(['Ferro', 'sem dados na base de alimentos', 'mínimo 16 mg', ''])
+    expect(cells('Sódio')).toEqual(['Sódio', 'sem dados na base de alimentos', 'máximo 2 g', ''])
+    expect(screen.queryByText(/valor mais exigente/)).not.toBeInTheDocument()
+
+    const grams = screen.getByLabelText('Quantidade de Flocos de aveia em gramas')
+    await user.clear(grams)
+    await user.type(grams, '300')
+    expect(cells('Fibra')[3]).toBe('acima do mínimo em 5 g')
+  })
+
+  it('without the sex and birth date, shows the stricter references and says what is missing; none under 18 (INU-109)', async () => {
+    const { repo } = fakeRepository([running], [v1], [breakfast])
+    const { unmount } = render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null, null)} />)
+    const note = await screen.findByText(/valor mais exigente/)
+    expect(note).toHaveTextContent('Faltam o género e a data de nascimento na ficha clínica')
+    expect(within(note).getByRole('link', { name: 'ficha clínica' })).toHaveAttribute('href', '#/pacientes/pat3/ficha')
+    expect(screen.getByText('mínimo 1000 mg')).toBeInTheDocument()
+    expect(screen.getByText('mínimo 16 mg')).toBeInTheDocument()
+    unmount()
+
+    render(<PlanSheet patient={gil} repository={repo} today={TODAY} needs={needsRepository(null, { sex: 'female', birth_date: '2010-01-01' })} />)
+    expect(await screen.findByText(/os valores de referência são para adultos/)).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Meta de referência' })).not.toBeInTheDocument()
   })
 
   it('has the patient plan next to the calculations: time, text from the calculations, editing, refreshing and values (INU-82)', async () => {

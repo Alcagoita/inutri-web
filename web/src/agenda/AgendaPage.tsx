@@ -12,8 +12,11 @@ import {
   lisbonParts,
   locationLabel,
   minutesBetween,
+  needsPatient,
   pendingRequests,
   priceLabel,
+  publicDecisionNotice,
+  samePatient,
   stepDate,
   validateAppointment,
   viewDays,
@@ -22,17 +25,33 @@ import {
   type AgendaView,
   type Appointment,
   type AppointmentForm,
+  type PublicRequest,
 } from './model'
 import type { AgendaData, AgendaRepository } from './repository'
 import { HOURS_HREF } from './OpenHoursPage'
 import { WAITLIST_HREF } from './WaitlistPage'
-import { MESSAGE_MAX, type Decision } from '../../../supabase/functions/_shared/appointments'
+import { MESSAGE_MAX, NEW_PATIENT, type Decision } from '../../../supabase/functions/_shared/appointments'
 import { TimeField } from '../time/TimeField'
 
 export const SETTINGS_HREF = '#/agenda/definicoes'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
+}
+
+/** The contacts and the note of a request from the public page (INU-98). */
+function RequestContacts({ request }: { request: PublicRequest }) {
+  return (
+    <p className="small">
+      Pedido da página pública · <a href={`mailto:${request.email}`}>{request.email}</a> · {request.phone}
+      {request.note && (
+        <>
+          <br />
+          Nota: {request.note}
+        </>
+      )}
+    </p>
+  )
 }
 
 type Editing = { mode: 'new' } | { mode: 'edit'; appointment: Appointment }
@@ -47,6 +66,8 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentForm, string>>>({})
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [declining, setDeclining] = useState<{ id: string; where: string; text: string } | null>(null)
+  /** The public request being approved, with the record chosen for it (INU-98). */
+  const [linking, setLinking] = useState<{ id: string; where: string; patient: string } | null>(null)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -131,14 +152,26 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
     if (ok) setCancelling(null)
   }
 
-  async function onDecide(id: string, decision: Decision) {
+  async function onDecide(a: Appointment, decision: Decision) {
     if (!repository) return
+    const isPublic = needsPatient(a)
+    const patient = isPublic && decision === 'confirmed' ? linking?.patient : undefined
     setBusy(true)
     try {
       const text = decision === 'declined' ? declining?.text.trim() || null : null
-      const { emailSent } = await repository.decide(id, decision, text)
-      setNotice({ text: decisionNotice(decision, emailSent) })
+      const { emailSent } = patient
+        ? await repository.decide(a.id, decision, text, patient)
+        : await repository.decide(a.id, decision, text)
+      setNotice({
+        text: isPublic
+          ? publicDecisionNotice(decision, emailSent, {
+              created: patient === NEW_PATIENT,
+              online: locations.find((l) => l.id === a.location_id)?.kind === 'online',
+            })
+          : decisionNotice(decision, emailSent),
+      })
       setDeclining(null)
+      setLinking(null)
       await reload()
     } catch (e) {
       setNotice({ text: message(e), error: true })
@@ -147,23 +180,59 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
     }
   }
 
-  /** Approve, or decline with an optional message that only the app shows. */
+  /**
+   * Approve, or decline with an optional message that only the app shows. A public request (INU-98) has no app, so no
+   * message, and is approved with a new record or one she already has.
+   */
   function decide(a: Appointment, where: string) {
-    if (declining?.id === a.id && declining.where === where)
+    const isPublic = needsPatient(a)
+    if (linking?.id === a.id && linking.where === where)
       return (
         <div className="decline">
           <div className="field">
-            <label htmlFor={`decline-${where}-${a.id}`}>Mensagem para a paciente (opcional, só aparece na app)</label>
-            <textarea
-              id={`decline-${where}-${a.id}`}
-              rows={2}
-              maxLength={MESSAGE_MAX}
-              value={declining.text}
-              onChange={(e) => setDeclining({ ...declining, text: e.target.value })}
-            />
+            <label htmlFor={`link-${where}-${a.id}`}>Ficha da paciente</label>
+            <select
+              id={`link-${where}-${a.id}`}
+              value={linking.patient}
+              onChange={(e) => setLinking({ ...linking, patient: e.target.value })}
+            >
+              <option value={NEW_PATIENT}>Criar uma ficha nova para {a.request?.name}</option>
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.email ? `${p.name} (${p.email})` : p.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="form-actions">
-            <button type="button" className="button secondary" onClick={() => void onDecide(a.id, 'declined')} disabled={busy}>
+            <button type="button" className="button" onClick={() => void onDecide(a, 'confirmed')} disabled={busy}>
+              {linking.patient === NEW_PATIENT ? 'Aprovar e criar a ficha' : 'Aprovar e associar'}
+            </button>
+            <button type="button" className="link" onClick={() => setLinking(null)} disabled={busy}>
+              Não
+            </button>
+          </div>
+        </div>
+      )
+    if (declining?.id === a.id && declining.where === where)
+      return (
+        <div className="decline">
+          {isPublic ? (
+            <p className="small">Recusar este pedido? A pessoa recebe a resposta por email.</p>
+          ) : (
+            <div className="field">
+              <label htmlFor={`decline-${where}-${a.id}`}>Mensagem para a paciente (opcional, só aparece na app)</label>
+              <textarea
+                id={`decline-${where}-${a.id}`}
+                rows={2}
+                maxLength={MESSAGE_MAX}
+                value={declining.text}
+                onChange={(e) => setDeclining({ ...declining, text: e.target.value })}
+              />
+            </div>
+          )}
+          <div className="form-actions">
+            <button type="button" className="button secondary" onClick={() => void onDecide(a, 'declined')} disabled={busy}>
               Recusar o pedido
             </button>
             <button type="button" className="link" onClick={() => setDeclining(null)} disabled={busy}>
@@ -174,10 +243,19 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
       )
     return (
       <>
-        <button type="button" className="button" onClick={() => void onDecide(a.id, 'confirmed')} disabled={busy}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            if (!isPublic || !a.request) return void onDecide(a, 'confirmed')
+            setDeclining(null)
+            setLinking({ id: a.id, where, patient: samePatient(a.request, patients)?.id ?? NEW_PATIENT })
+          }}
+          disabled={busy}
+        >
           Aprovar
         </button>
-        <button type="button" className="button secondary" onClick={() => (setDeclining({ id: a.id, where, text: '' }), setCancelling(null))} disabled={busy}>
+        <button type="button" className="button secondary" onClick={() => (setDeclining({ id: a.id, where, text: '' }), setLinking(null), setCancelling(null))} disabled={busy}>
           Recusar
         </button>
       </>
@@ -191,18 +269,19 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
 
   function card(a: Appointment) {
     const patient = patients.find((p) => p.id === a.patient_id)
+    const who = patient?.name ?? a.request?.name ?? 'Pedido sem paciente'
     const type = types.find((t) => t.id === a.consult_type_id)
     const location = locations.find((l) => l.id === a.location_id)
     const start = lisbonParts(a.starts_at).time
     const end = lisbonParts(a.ends_at).time
     return (
-      <li key={a.id} className="appointment" aria-label={`${start} ${patient?.name ?? 'Pedido sem paciente'}`}>
+      <li key={a.id} className="appointment" aria-label={`${start} ${who}`}>
         <p className="appointment-time">
           {start}–{end}
           {a.status === 'requested' && <span className="pill pill-invited">Pedido</span>}
         </p>
         <p className="appointment-who">
-          {patient ? patient.name : 'Pedido sem paciente'}
+          {who}
           {patient && patient.status !== 'active' && <span className="muted small"> · {APP_STATUS_LABEL[patient.status]}</span>}
         </p>
         <p className="small">
@@ -219,8 +298,9 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
             </>
           )}
         </p>
+        {needsPatient(a) && a.request && <RequestContacts request={a.request} />}
         <div className="form-actions">
-          {a.status === 'requested' && a.patient_id && decide(a, 'agenda')}
+          {a.status === 'requested' && (a.patient_id || a.request) && decide(a, 'agenda')}
           {a.patient_id && (
             <a className="link" href={consultsHref(a.patient_id)}>
               Notas e objetivos
@@ -312,17 +392,18 @@ export function AgendaPage({ repository, today = lisbonToday() }: { repository: 
           <h2>Pedidos por aprovar ({requests.length})</h2>
           <ul className="settings-list">
             {requests.map((a) => {
-              const patient = patients.find((p) => p.id === a.patient_id)
+              const who = patients.find((p) => p.id === a.patient_id)?.name ?? a.request?.name
               const type = types.find((t) => t.id === a.consult_type_id)
               const { date: d, time } = lisbonParts(a.starts_at)
               return (
-                <li key={a.id} aria-label={`Pedido de ${patient?.name ?? 'paciente'}, ${dayLabel(d)}, ${time}`}>
+                <li key={a.id} aria-label={`Pedido de ${who ?? 'paciente'}, ${dayLabel(d)}, ${time}`}>
                   <span>
-                    <strong>{patient?.name ?? '—'}</strong> · {dayLabel(d)}, {time}–{lisbonParts(a.ends_at).time}
+                    <strong>{who ?? '—'}</strong> · {dayLabel(d)}, {time}–{lisbonParts(a.ends_at).time}
                     <br />
                     <span className="small">
                       {type?.name ?? '—'} · {locationLabel(locations.find((l) => l.id === a.location_id))}
                     </span>
+                    {needsPatient(a) && a.request && <RequestContacts request={a.request} />}
                   </span>
                   <span className="form-actions">
                     {decide(a, 'list')}

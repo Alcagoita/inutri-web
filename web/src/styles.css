@@ -457,53 +457,79 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .consent-provisional { align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: #fdf0d3; border: 1px solid var(--honey); font-size: 13px; font-weight: 600; }
 .consent-form input[type='file'] { max-width: 100%; min-width: 0; font-size: 14px; }
 
-/* Plan PDF (INU-52), with the "Plano alimentar" design (INU-83): A4, Nunito, reading text at 14 pt. Cover, "O teu
-   dia" with one card per meal, her note at the end, her contacts at the foot of every page. Cards keep a border, so
-   the PDF still reads in black and white when the browser leaves out background colours. */
+/* Plan PDF (INU-52), with the layout of the "Plano alimentar" template (INU-83, INU-114): A4, Nunito, reading text at
+   14 pt, 15 mm margins. A cream cover to the edges, then white pages with a header and a footer, one card per meal and
+   her note. The page itself has no margin, so the cover reaches the edges and the browser adds no header of its own;
+   the 15 mm are padding. Cards keep a border, so the PDF still reads in black and white. */
 .plan-print { display: none; }
 @media print {
-  @page { size: A4; margin: 15mm 15mm 0; }
-  :root, body { background: #fff; }
+  @page {
+    size: A4; margin: 0;
+    /* The page number, on the footer's line: the margin box has no room of its own, so it is pulled up into the page. */
+    @bottom-right { content: counter(page); width: 15mm; height: 8mm; margin: -16mm 15mm 0 0; text-align: right; vertical-align: top;
+      font: 700 10pt/1.35 Nunito, system-ui, sans-serif; color: #1F5135; }
+  }
+  @page :first { @bottom-right { content: none; } }
+  :root { background: #fff; }
+  /* No background on the body: it would paint over the page number on every page but the last. */
+  body { margin: 0; background: none; }
   body > #root { display: none; }
   .plan-print { display: block; font-family: Nunito, system-ui, sans-serif; color: var(--seed); font-size: 14pt; line-height: 1.35;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .plan-print h1, .plan-print h2, .plan-print h3, .plan-print p, .plan-print dl, .plan-print dd { margin: 0; }
   .plan-print h1, .plan-print h2, .plan-print h3 { color: var(--rind); font-weight: 800; }
+  .plan-print dd, .plan-print li, .plan-print h3, .plan-print p { overflow-wrap: anywhere; }
+  .print-logo { display: block; }
+
+  .print-cover { position: relative; z-index: 1; box-sizing: border-box; height: 297mm; padding: 30mm 15mm 18mm; overflow: hidden;
+    display: flex; flex-direction: column; background: var(--cream); break-after: page; }
+  .print-cover .print-logo { width: 38mm; height: auto; align-self: flex-start; }
+  .print-kicker { margin-top: 11mm !important; font-size: 12pt; font-weight: 800; color: var(--salmon); text-transform: uppercase; letter-spacing: 3pt; }
+  .print-cover h1 { margin-top: 2mm; font-size: 48pt; line-height: 1.1; letter-spacing: -0.01em; }
+  .print-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 8mm; margin-top: 10mm !important; padding: 6mm 8mm;
+    border: 0.75pt solid var(--line); border-radius: 4mm; background: #fff; }
+  .print-fact-patient, .print-fact-date { grid-column: 1; }
+  .print-fact-next { grid-column: 2; grid-row: 1; }
+  .print-facts dt { font-weight: 800; color: var(--rind); }
+  .print-message { margin-top: 6mm; padding: 6mm 8mm; border: 0.75pt solid var(--salmon); border-radius: 4mm; background: var(--light-salmon); }
+  .print-message h2 { font-size: 17pt; margin-bottom: 1.5mm; }
+  .print-cover-foot { margin-top: auto; font-size: 11pt; font-weight: 700; color: var(--rind); }
+  .print-cover-name { margin-bottom: 1mm !important; font-size: 20pt; font-weight: 800; }
+
+  .print-header { position: fixed; top: 8mm; left: 15mm; right: 15mm; display: flex; align-items: center; gap: 3mm;
+    font-size: 10pt; font-weight: 700; color: var(--rind); }
+  .print-header .print-logo { width: 11mm; height: auto; }
+  .print-footer { position: fixed; left: 15mm; right: 32mm; bottom: 8mm; height: 8mm; font-size: 10pt; font-weight: 700; color: var(--rind); }
   .print-frame { width: 100%; border-collapse: collapse; }
-  .print-frame td { padding: 0; vertical-align: top; }
+  .print-frame td { padding: 0 15mm; vertical-align: top; }
+  .print-header-room { height: 21mm; }
   .print-footer-room { height: 20mm; }
-  .print-footer { position: fixed; left: 0; right: 0; bottom: 8mm; padding-top: 4pt; border-top: 0.75pt solid var(--rind);
-    font-size: 10pt; font-weight: 700; color: var(--rind); text-align: center; }
 
-  .print-cover { display: flex; flex-direction: column; gap: 16pt; padding-top: 70mm; break-after: page; }
-  .print-kicker { font-size: 12pt; font-weight: 800; color: var(--rind); text-transform: uppercase; letter-spacing: 0.16em; }
-  .print-cover h1 { margin-top: -8pt; font-size: 44pt; line-height: 1.1; letter-spacing: -0.01em; }
-  .print-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt 20pt; padding: 14pt 18pt; border: 0.75pt solid var(--line);
-    border-radius: 10pt; background: #fff; }
-  .print-facts dt { font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5e574f; }
-  .print-facts dd { font-weight: 700; }
-  .print-message { padding: 14pt 18pt; border: 0.75pt solid var(--salmon); border-radius: 10pt; background: var(--light-salmon); }
-  .print-message h2 { font-size: 17pt; margin-bottom: 4pt; }
-
-  .print-day h2, .print-note h2 { font-size: 26pt; margin-bottom: 12pt; }
-  .print-meal { display: flex; gap: 14pt; margin-bottom: 10pt; padding: 12pt; border: 0.75pt solid var(--line); border-radius: 10pt;
+  .print-day h2 { font-size: 26pt; line-height: 1.2; margin-bottom: 6mm; break-after: avoid; }
+  .print-meal { display: flex; gap: 5mm; margin-bottom: 5mm; padding: 5.5mm; border: 0.75pt solid var(--line); border-radius: 4mm;
     background: var(--cream); break-inside: avoid; }
   .print-meal:nth-of-type(even) { background: var(--light-green); border-color: #b9d69b; }
-  .print-meal-side { flex: 0 0 56pt; display: flex; flex-direction: column; align-items: center; gap: 10pt; }
-  .print-time { width: 100%; padding: 4pt 0; border-radius: 99pt; background: var(--rind); color: #fff; font-size: 12pt; font-weight: 800;
-    text-align: center; border: 0.75pt solid var(--rind); }
-  .print-dot { width: 26pt; height: 26pt; border-radius: 50%; background: var(--lime); opacity: 0.7; }
+  .print-meal-side { flex: 0 0 28mm; display: flex; flex-direction: column; align-items: center; gap: 4mm; }
+  .print-time { box-sizing: border-box; width: 100%; padding: 1.8mm 0; border-radius: 99pt; background: var(--rind); color: #fff;
+    font-size: 14pt; font-weight: 800; text-align: center; border: 0.75pt solid var(--rind); }
+  .print-icon { display: flex; align-items: center; justify-content: center; width: 15mm; height: 15mm; border-radius: 50%;
+    background: var(--light-green); color: var(--rind); }
+  .print-icon svg { width: 8mm; height: 8mm; }
+  .print-icon-holes { fill: var(--light-green); }
+  /* On a light green card the circle is white, as in the template, or it would not show. */
+  .print-meal:nth-of-type(even) .print-icon { background: #fff; }
+  .print-meal:nth-of-type(even) .print-icon-holes { fill: #fff; }
   .print-meal-body { flex: 1; min-width: 0; }
-  .print-meal h3 { font-size: 17pt; margin-bottom: 4pt; }
+  .print-meal h3 { font-size: 17pt; margin-bottom: 1.5mm; }
   .print-meal ul { margin: 0; padding: 0; list-style: none; }
   .print-meal li { padding: 1pt 0; }
-  .print-values { margin-top: 6pt !important; font-size: 11pt; color: #5e574f; }
-  .print-source { margin-top: 4pt !important; font-size: 10pt; color: #5e574f; }
+  .print-values { margin-top: 2mm !important; font-size: 11pt; color: #5e574f; }
+  .print-source { margin-top: 1.5mm !important; font-size: 10pt; color: #5e574f; }
 
-  .print-note { margin-top: 18pt; padding: 14pt 18pt; border: 0.75pt solid var(--salmon); border-radius: 10pt; background: var(--light-salmon);
+  .print-note { margin-top: 5mm; padding: 6mm 8mm; border: 0.75pt solid var(--salmon); border-radius: 4mm; background: var(--light-salmon);
     white-space: pre-line; break-inside: avoid; }
-  .print-note h2 { font-size: 17pt; margin-bottom: 6pt; }
-  .print-sign { margin-top: 12pt !important; font-weight: 700; color: var(--rind); }
+  .print-note h2 { font-size: 17pt; margin-bottom: 2mm; }
+  .print-sign { margin-top: 4mm !important; font-weight: 800; color: var(--rind); }
 }
 
 /* Privacy policy, footer and data requests (INU-22) */
@@ -589,3 +615,15 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .time-list li[aria-selected='true'] { background: var(--light-green); }
 .time-list li.current { color: var(--rind); font-weight: 600; }
 .patient-meal-head .time-field { width: 96px; }
+
+/* Public booking page (INU-98) */
+.booking > p { margin: 0; line-height: 1.55; }
+.booking .card p { margin: 0; line-height: 1.55; }
+.booking h3 { margin: 4px 0 8px; font-size: 15px; }
+.booking h3::first-letter { text-transform: uppercase; }
+.booking-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.booking-type { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--seed); font: inherit; text-align: left; cursor: pointer; }
+.booking-type[aria-pressed='true'] { background: var(--light-green); border-color: var(--rind); }
+.booking-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.booking-times .chip { min-height: 44px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.booking textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--seed); resize: vertical; }
