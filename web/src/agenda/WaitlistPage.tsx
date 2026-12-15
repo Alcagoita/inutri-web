@@ -22,7 +22,7 @@ function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
 }
 
-/** The waiting list for an earlier consult (INU-97), in the order they joined, and offering a free time by hand. */
+/** The waiting list for an earlier consult (INU-97), shown in the order they joined (no priority), and offering a free time by hand. */
 export function WaitlistPage({ repository, now }: { repository: AgendaRepository | null; now?: Date }) {
   const [data, setData] = useState<WaitlistData | null>(null)
   const [offering, setOffering] = useState<{ id: string; times: OfferTime[] | null; chosen: string } | null>(null)
@@ -136,8 +136,8 @@ export function WaitlistPage({ repository, now }: { repository: AgendaRepository
         <div>
           <h1>Lista de espera</h1>
           <p className="muted">
-            Por ordem de entrada. Quando uma consulta é desmarcada ou abre um horário, a primeira a quem a hora serve é avisada e pode pedi-la. O
-            pedido espera sempre pela sua aprovação.
+            Quando uma consulta é desmarcada ou abre um horário, são avisadas ao mesmo tempo todas as pacientes a quem a hora serve; a primeira
+            a pedi-la fica com ela. A ordem de entrada não dá prioridade. O pedido espera sempre pela sua aprovação.
           </p>
         </div>
       </div>

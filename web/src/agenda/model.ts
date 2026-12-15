@@ -558,7 +558,7 @@ export function decisionError(code: string | undefined): string {
 }
 
 // ---------------------------------------------------------------------------
-// Waiting list (INU-97): in the order they joined; the database offers the times that open, she offers by hand
+// Waiting list (INU-97): shown in the order they joined, which gives no priority; the database offers the times that open, she offers by hand
 // ---------------------------------------------------------------------------
 
 export interface WaitlistEntry {

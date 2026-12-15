@@ -1,13 +1,16 @@
 -- INU-97: the waiting list at work (decided in INU-93). docs/modelo-de-dados.md in inutri, "Waitlist rules".
 -- No new table or column: these are the server's rules over public.waitlist.
 --
--- * When a time opens (an appointment is cancelled or moved, or she opens a period), the first patients on the
---   list that it fits are offered it, in the order they joined, one time each. A declined request opens nothing.
--- * An offer holds nothing: the time stays free for everyone until someone requests it, and every request still
---   needs her approval. An offer whose time passed, was taken or was closed goes back to waiting, in its place.
+-- * When a time opens (an appointment is cancelled, declined or moved, or she opens a period), every patient
+--   waiting that it fits is offered it at the same time (decided 13 December 2026: everyone at once). Several
+--   rows can hold the same offered time. The order of joining gives no priority.
+-- * An offer holds nothing and has no deadline: the time stays free for everyone until someone requests it, and
+--   every request still needs her approval. The first to request it gets it; the other rows with that time, and
+--   any whose time passed or was closed, go back to waiting. Nobody declines an offer: she just does not request it.
+-- * A patient with an offer still open keeps it when another time opens. When a period opens with several times,
+--   each patient is offered the earliest that fits her.
 -- * Booking the consult type before her date sets `booked`. If that request is declined or cancelled before being
---   approved, she is back on the list in the same place.
--- * Leaving the list with an offer passes the time to the next one.
+--   approved, she is back on the list, and is not offered that same time again.
 -- * Each offer queues one email (pg_net, EU function waitlist-offer-email), with the day and the time only.
 
 create extension if not exists pg_net with schema extensions;
@@ -57,9 +60,9 @@ language sql volatile security definer set search_path = '' as $$
     );
 $$;
 
--- Offers the free times that share [p_from, p_to), at most 92 days ahead, to the patients waiting, first come
--- first served: each gets the earliest one of her consult type, before her date, not offered to someone else and
--- not one she already asked for and lost. With p_availability, only times of that period.
+-- Offers the free times that share [p_from, p_to), at most 92 days ahead, to every patient waiting that they fit:
+-- each gets the earliest one of her consult type, before her date, that she did not already ask for and lose.
+-- A time can be offered to many at once. With p_availability, only times of that period.
 create function public.waitlist_offer(p_professional uuid, p_from timestamptz, p_to timestamptz,
                                       p_availability uuid default null) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -67,7 +70,7 @@ declare
   v_entry record;
   v_start timestamptz;
 begin
-  -- One at a time per professional, so two openings never offer the same time twice.
+  -- One at a time per professional, so two openings never run over each other.
   perform pg_advisory_xact_lock(hashtextextended('waitlist:' || p_professional, 0));
   perform public.waitlist_release(p_professional);
 
@@ -78,19 +81,12 @@ begin
     join public.consult_types ct on ct.id = w.consult_type_id
     where p.professional_id = p_professional and p.status = 'active' and w.status = 'waiting'
       and w.until_date > (now() at time zone 'Europe/Lisbon')::date
-    order by w.created_at, w.id
   loop
     select s.starts_at into v_start
     from public.agenda_slots(p_professional, v_entry.consult_type_id, greatest(p_from - v_entry.len, now()),
                              least(p_to + v_entry.len, now() + interval '92 days')) s
     where s.starts_at < p_to and s.ends_at > p_from
       and (s.starts_at at time zone 'Europe/Lisbon')::date < v_entry.until_date
-      and not exists (
-        select 1 from public.waitlist o join public.consult_types oct on oct.id = o.consult_type_id
-        where oct.professional_id = p_professional and o.status = 'offered'
-          and tstzrange(o.offered_starts_at, o.offered_starts_at + make_interval(mins => oct.duration_minutes))
-              && tstzrange(s.starts_at, s.ends_at)
-      )
       and not exists (
         select 1 from public.appointments a
         where a.patient_id = v_entry.patient_id and a.starts_at = s.starts_at and a.status in ('declined', 'cancelled')
@@ -159,22 +155,12 @@ $$;
 -- ---------------------------------------------------------------------------
 create function public.waitlist_after_write() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare
-  v_type public.consult_types%rowtype;
 begin
   if new.status = 'offered'
      and (tg_op = 'INSERT' or old.status <> 'offered' or old.offered_starts_at <> new.offered_starts_at) then
     perform public.waitlist_queue_email(new.id);
   end if;
 
-  -- She let an offer go (left, booked another time, or was offered another one): the next one in line.
-  if tg_op = 'UPDATE' and old.status = 'offered'
-     and (new.status in ('left', 'booked')
-          or (new.status = 'offered' and new.offered_starts_at <> old.offered_starts_at)) then
-    select * into v_type from public.consult_types where id = old.consult_type_id;
-    perform public.waitlist_offer(v_type.professional_id, old.offered_starts_at,
-                                  old.offered_starts_at + make_interval(mins => v_type.duration_minutes));
-  end if;
   return null;
 end;
 $$;
@@ -198,13 +184,13 @@ begin
         where patient_id = new.patient_id and consult_type_id = new.consult_type_id
           and status in ('waiting', 'offered') and v_day < until_date;
     end if;
-    -- The same time may have been offered to someone else.
+    -- The same time may have been offered to others: whoever asked first has it.
     perform public.waitlist_release(new.professional_id);
   end if;
 
   if tg_op = 'UPDATE' and old.status = 'requested' and new.status in ('declined', 'cancelled')
      and new.patient_id is not null then
-    -- The request did not become a consult: back on the list, in the same place.
+    -- The request did not become a consult: back on the list (the server does not offer her that time again).
     update public.waitlist set status = 'waiting', offered_at = null, offered_starts_at = null
       where id = (
         select w.id from public.waitlist w
@@ -224,8 +210,8 @@ begin
       );
   end if;
 
-  -- A time opened: cancelled or moved. After a declined request she decides whom to offer it to.
-  if v_held and old.ends_at > now() and (new.status = 'cancelled' or (v_holds and v_changed)) then
+  -- A time opened: cancelled, declined or moved. Everyone waiting it fits is told, the patient just declined excepted.
+  if v_held and old.ends_at > now() and (new.status in ('cancelled', 'declined') or (v_holds and v_changed)) then
     perform public.waitlist_offer(new.professional_id, old.starts_at, old.ends_at);
   end if;
   return null;
@@ -269,7 +255,7 @@ create trigger availability_follow_waitlist after delete on public.availability
 -- ---------------------------------------------------------------------------
 -- Offering by hand, from the website
 -- ---------------------------------------------------------------------------
--- The professional offers a free time before her date to anyone on her list, whatever the order. Returns whether
+-- The professional offers a free time before her date to one person on her list. That holds nothing either. Returns whether
 -- the patient's email was queued. Errors: PT404 no longer on the list, PT409 the time is not free.
 create function public.offer_waitlist_time(p_waitlist_id uuid, p_starts_at timestamptz) returns boolean
 language plpgsql volatile security definer set search_path = '' as $$

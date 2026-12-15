@@ -1,8 +1,8 @@
--- INU-97: offering the times that open to the waiting list, in order, and by hand. Made-up data only.
+-- INU-97: offering the times that open to everyone on the waiting list at once, and by hand. Made-up data only.
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'prof.a@exemplo.pt', now()),
@@ -14,7 +14,7 @@ insert into auth.users (id, email, email_confirmed_at) values
 insert into public.professionals (id, name, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'Prof A', 'prof.a@exemplo.pt'),
   ('00000000-0000-0000-0000-0000000000b1', 'Prof B', 'prof.b@exemplo.pt');
--- Joana, Rita and Sara are on the list, in this order; Lia has the appointment that is cancelled.
+-- Joana, Rita and Sara are on the list; Lia has the appointment that is cancelled.
 insert into public.patients (id, professional_id, name, email, status, auth_user_id, activated_at) values
   ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Joana Reis', 'joana.r@exemplo.pt', 'active',
    '00000000-0000-0000-0000-0000000000c1', now()),
@@ -36,6 +36,11 @@ $$;
 -- A Lisbon day and hour, p_days from today.
 create function pg_temp.at(p_days int, p_time text) returns timestamptz language sql stable as $$
   select ((current_date + p_days) + p_time::time) at time zone 'Europe/Lisbon';
+$$;
+-- The rows whose email is queued, as the ids of the waiting-list rows.
+create function pg_temp.queued() returns text language sql stable security definer as $$
+  select coalesce(string_agg(convert_from(body, 'UTF8')::jsonb ->> 'waitlistId', ',' order by id), '')
+  from net.http_request_queue;
 $$;
 -- One row of the list: the status and the offered time.
 create function pg_temp.entry(p_n int) returns text language sql stable security definer as $$
@@ -77,8 +82,8 @@ select lives_ok(
   $$update public.appointments set status = 'cancelled' where id = '60000000-0000-0000-0000-000000000001'$$,
   'she cancels an appointment');
 select is(pg_temp.entry(1), 'waiting', 'the first on the list wants an earlier date: not offered');
-select is(pg_temp.entry(2), 'offered 09:00', 'the first one it fits is offered the time');
-select is(pg_temp.entry(3), 'waiting', 'the next one waits: one time, one offer');
+select is(pg_temp.entry(2), 'offered 09:00', 'the time is offered to the first one it fits');
+select is(pg_temp.entry(3), 'offered 09:00', 'and at the same time to the next one: everyone it fits is told');
 select ok((select offered_at is not null from public.waitlist where id = '70000000-0000-0000-0000-000000000002'),
   'the offer is dated');
 
@@ -89,7 +94,7 @@ select vault.create_secret('https://exemplo.invalid/functions/v1/waitlist-offer-
 select vault.create_secret('segredo-inventado', 'waitlist_email_secret');
 
 -- ---------------------------------------------------------------------------
--- Leaving passes the time to the next one
+-- Leaving the list
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2', 'aal1');
@@ -102,15 +107,12 @@ select throws_ok(
 select lives_ok(
   $$update public.waitlist set status = 'left' where id = '70000000-0000-0000-0000-000000000002'$$,
   'she lets the time go and leaves the list');
-select is(pg_temp.entry(3), 'offered 09:00', 'the next one in line is offered it');
+select is(pg_temp.entry(3), 'offered 09:00', 'the others already had the offer: it stays');
 select is_empty($$select id from public.waitlist where patient_id <> '10000000-0000-0000-0000-000000000002'$$,
   'and she sees nothing of the others');
 
 reset role;
-select results_eq(
-  $$select convert_from(body, 'UTF8')::jsonb, headers ->> 'x-waitlist-secret' from net.http_request_queue$$,
-  $$values ('{"waitlistId": "70000000-0000-0000-0000-000000000003"}'::jsonb, 'segredo-inventado'::text)$$,
-  'one email is queued, with the id of the row only');
+select is(pg_temp.queued(), '', 'leaving queues no email');
 
 -- ---------------------------------------------------------------------------
 -- Requesting the time, and the professional's decision
@@ -133,24 +135,25 @@ select lives_ok(
   $$update public.appointments set status = 'declined' where id = '60000000-0000-0000-0000-000000000002'$$,
   'the professional declines the request');
 select is(pg_temp.entry(3), 'waiting', 'she is back on the list');
-select is(pg_temp.entry(1), 'waiting', 'a declined request opens no time for the others');
+select is(pg_temp.entry(1), 'offered 09:00', 'a declined request opens the time again for the others it fits');
+select is(pg_temp.queued(), '70000000-0000-0000-0000-000000000001', 'one email is queued, with the id of the row only');
 
 -- ---------------------------------------------------------------------------
--- A new period: one time each, in order
+-- A new period: everyone waiting is offered the earliest time that fits
 -- ---------------------------------------------------------------------------
 select lives_ok(
   $$insert into public.availability (id, professional_id, location_id, on_date, starts_at, ends_at)
       values ('50000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1',
               '40000000-0000-0000-0000-000000000001', current_date + 8, '14:00', '16:00')$$,
   'she opens a period');
-select is(pg_temp.entry(1), 'waiting', 'without consult types it takes no requests yet');
+select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, waiting', 'without consult types it takes no requests yet');
 select lives_ok(
   $$insert into public.availability_consult_types (availability_id, consult_type_id)
       values ('50000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001'),
              ('50000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002')$$,
   'with its consult types');
-select is(pg_temp.entry(1), 'offered 14:00', 'the first one is offered the first time of the new period, not an older free one');
-select is(pg_temp.entry(3), 'offered 15:00', 'and the next one the second');
+select is(pg_temp.entry(1), 'offered 09:00', 'a patient with an offer open keeps it when another time opens');
+select is(pg_temp.entry(3), 'offered 14:00', 'the other is offered the first time of the new period, not an older free one');
 
 -- Someone else takes an offered time: first to ask.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c4', 'aal1');
@@ -159,30 +162,31 @@ select lives_ok(
       values ('60000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001',
               '40000000-0000-0000-0000-000000000001', pg_temp.at(8, '14:00'), 'requested', 'app')$$,
   'an offer holds nothing: another patient requests the time');
-select is(pg_temp.entry(1), 'waiting', 'the one it was offered to is waiting again');
+select is(pg_temp.entry(3), 'waiting', 'the one it was offered to is waiting again');
 
--- The other patient gives it up: offered again, to the first in line.
+-- The other patient gives it up: offered again.
 select lives_ok(
   $$update public.appointments set status = 'cancelled' where id = '60000000-0000-0000-0000-000000000003'$$,
   'the other patient cancels her request');
-select is(pg_temp.entry(1), 'offered 14:00', 'the time opened again: back to the first one');
+select is(pg_temp.entry(3), 'offered 14:00', 'the time opened again: she is offered it again');
 
 -- Moving an appointment opens its old time; closing the period takes the offers away.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1', 'aal2');
 select lives_ok(
   $$delete from public.availability where id = '50000000-0000-0000-0000-000000000002'$$, 'she closes the period');
-select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'waiting, waiting', 'its offers are gone, the places on the list stay');
+select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, waiting', 'its offer is gone, the other stays');
 
 select lives_ok(
   $$insert into public.appointments (id, professional_id, patient_id, consult_type_id, location_id, starts_at, status, origin)
       values ('60000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-000000000004',
               '30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', pg_temp.at(7, '09:00'), 'confirmed', 'professional')$$,
   'she books the free time for someone');
+select is(pg_temp.entry(1), 'waiting', 'the time was taken: the offer goes back to waiting');
 select lives_ok(
   $$update public.appointments set starts_at = pg_temp.at(20, '09:00'), ends_at = pg_temp.at(20, '10:00')
       where id = '60000000-0000-0000-0000-000000000004'$$,
   'and moves it to another day');
-select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, waiting', 'the old time goes to the first one');
+select is(pg_temp.entry(1) || ', ' || pg_temp.entry(3), 'offered 09:00, offered 09:00', 'the old time goes to everyone it fits');
 
 -- ---------------------------------------------------------------------------
 -- Offering by hand

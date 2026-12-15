@@ -39,7 +39,7 @@ Deactivating sets the status to `deactivated`: the access rules hide all her dat
 `npx supabase functions deploy invite-patient --project-ref <ref>`
 
 ## Waiting list for an earlier consult (INU-97)
-A patient joins the list in the app. The database does the rest (migration `20261213200000`): when an appointment is cancelled or moved, or a period opens, the first patients it fits are offered the time, in the order they joined; the app shows the offer and an email goes out with the day and the time only. The list is at `#/agenda/lista-de-espera`, where the professional can also offer a free time by hand. An offer holds nothing: the first to request the time gets it, and the request still needs her approval.
+A patient joins the list in the app. The database does the rest (migration `20261213200000`): when an appointment is cancelled, declined or moved, or a period opens, every patient on the list it fits is offered the time at the same time (the order they joined gives no priority; each is offered the earliest time that fits her); the app shows the offer and an email goes out with the day and the time only. The list is at `#/agenda/lista-de-espera`, where the professional can also offer a free time by hand. An offer holds nothing: the first to request the time gets it, the others go back to waiting, and the request still needs her approval.
 
 The email leaves from the database, because an offer can come from another patient's phone: it calls the Edge Function `waitlist-offer-email` (EU) with the id of the row and a shared secret. Without the setup below, offers still show in the app and no email leaves.
 
