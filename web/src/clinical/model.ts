@@ -14,13 +14,6 @@ export interface ClinicalRecord {
   phone: string | null
   height_cm: number | null
   doctor: string | null
-  history: string | null
-  usual_medication: string | null
-  allergies: string | null
-  lab_results: string | null
-  habits: string | null
-  weight_history: string | null
-  goals: string | null
   /** In kg, 20 to 400, one decimal (INU-86). */
   initial_weight_kg: number | null
   /** In kg, 20 to 400, one decimal (INU-86). Also shown on the summary, website only. */
@@ -38,17 +31,7 @@ export interface ClinicalAttachment {
 // The record form
 // ---------------------------------------------------------------------------
 
-export const TEXT_FIELDS = [
-  { key: 'history', label: 'Antecedentes e diagnósticos', rows: 3 },
-  { key: 'usual_medication', label: 'Medicação habitual', rows: 3 },
-  { key: 'allergies', label: 'Alergias e intolerâncias', rows: 2 },
-  { key: 'lab_results', label: 'Análises recentes', rows: 2 },
-  { key: 'habits', label: 'Hábitos (sono, atividade, álcool, tabaco)', rows: 3 },
-  { key: 'weight_history', label: 'História do peso', rows: 3 },
-  { key: 'goals', label: 'Objetivos', rows: 3 },
-] as const
-
-type TextKey = (typeof TEXT_FIELDS)[number]['key']
+// The clinical free texts moved to the anamnesis sections (INU-102, see anamnesis.ts).
 
 export type RecordForm = {
   name: string
@@ -60,7 +43,7 @@ export type RecordForm = {
   doctor: string
   initial_weight_kg: string
   target_weight_kg: string
-} & Record<TextKey, string>
+}
 
 export type RecordErrors = Partial<Record<keyof RecordForm, string>>
 
@@ -78,13 +61,6 @@ export function recordToForm(name: string, record: ClinicalRecord | null): Recor
     doctor: r?.doctor ?? '',
     initial_weight_kg: r?.initial_weight_kg != null ? typed(r.initial_weight_kg) : '',
     target_weight_kg: r?.target_weight_kg != null ? typed(r.target_weight_kg) : '',
-    history: r?.history ?? '',
-    usual_medication: r?.usual_medication ?? '',
-    allergies: r?.allergies ?? '',
-    lab_results: r?.lab_results ?? '',
-    habits: r?.habits ?? '',
-    weight_history: r?.weight_history ?? '',
-    goals: r?.goals ?? '',
   }
 }
 
@@ -133,13 +109,6 @@ export function validateRecord(form: RecordForm, today: string): { name: string;
     phone: blank(form.phone),
     height_cm: height,
     doctor: blank(form.doctor),
-    history: blank(form.history),
-    usual_medication: blank(form.usual_medication),
-    allergies: blank(form.allergies),
-    lab_results: blank(form.lab_results),
-    habits: blank(form.habits),
-    weight_history: blank(form.weight_history),
-    goals: blank(form.goals),
     initial_weight_kg: initial,
     target_weight_kg: target,
   }

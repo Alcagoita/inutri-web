@@ -1,19 +1,33 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PatientsError } from '../patients/repository'
 import { attachmentPath, downloadName, fileType, type ClinicalAttachment, type ClinicalRecord } from './model'
+import type { AnamnesisSection, MealsPlan, SectionKey, UsualDayMeal } from './anamnesis'
+
+export interface ClinicalData {
+  record: ClinicalRecord | null
+  attachments: ClinicalAttachment[]
+  /** Only the sections written so far: a missing one is blank (INU-102). */
+  sections: AnamnesisSection[]
+  /** The usual food day, in the order of the day. */
+  meals: UsualDayMeal[]
+}
 
 /**
  * The private clinical record (INU-11). The access rules allow it only to the patient's professional, with the
  * login's second step; never to the patient. Files stay in the private bucket "clinical" (Supabase, EU).
  */
 export interface ClinicalRepository {
-  load(patientId: string): Promise<{ record: ClinicalRecord | null; attachments: ClinicalAttachment[] }>
+  load(patientId: string): Promise<ClinicalData>
   /** The name lives on the patient; the rest in her clinical record. */
   saveRecord(patientId: string, name: string, record: ClinicalRecord): Promise<void>
   attach(patientId: string, file: File, name: string): Promise<void>
   removeAttachment(a: ClinicalAttachment): Promise<void>
   /** A 60-second link to download the file. */
   link(a: ClinicalAttachment): Promise<string>
+  /** Writes one anamnesis section. The database stamps the date and who changed it. */
+  saveSection(patientId: string, section: SectionKey, content: Record<string, string>): Promise<void>
+  /** The usual food day: the meals taken out, changed and added. */
+  saveMeals(patientId: string, plan: MealsPlan): Promise<void>
 }
 
 type DbError = { code?: string; message?: string; statusCode?: string }
@@ -37,13 +51,19 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
   return {
     async load(patientId) {
       const doing = 'carregar a ficha clínica'
-      const [record, attachments] = await Promise.all([
+      const [record, attachments, sections, meals] = await Promise.all([
         db
           .from('clinical_records')
-          .select('birth_date, sex, profession, phone, height_cm, doctor, history, usual_medication, allergies, lab_results, habits, weight_history, goals, initial_weight_kg, target_weight_kg')
+          .select('birth_date, sex, profession, phone, height_cm, doctor, initial_weight_kg, target_weight_kg')
           .eq('patient_id', patientId)
           .maybeSingle(),
         db.from('clinical_attachments').select('id, name, storage_path, created_at').eq('patient_id', patientId).order('created_at'),
+        db.from('anamnesis_sections').select('section, content, updated_at, updated_by, patient_filled_at').eq('patient_id', patientId),
+        db
+          .from('usual_day_meals')
+          .select('id, position, name, time, place, foods, drinks, filled_by, updated_at')
+          .eq('patient_id', patientId)
+          .order('position'),
       ])
       type Numeric = 'height_cm' | 'initial_weight_kg' | 'target_weight_kg'
       const r = check(record, doing) as (Omit<ClinicalRecord, Numeric> & Record<Numeric, number | string | null>) | null
@@ -54,6 +74,8 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
           ? { ...r, height_cm: num(r.height_cm), initial_weight_kg: num(r.initial_weight_kg), target_weight_kg: num(r.target_weight_kg) }
           : null,
         attachments: check(attachments, doing) as ClinicalAttachment[],
+        sections: (check(sections, doing) as AnamnesisSection[] | null) ?? [],
+        meals: (check(meals, doing) as UsualDayMeal[] | null) ?? [],
       }
     },
 
@@ -61,6 +83,24 @@ export function supabaseClinicalRepository(db: SupabaseClient): ClinicalReposito
       const doing = 'guardar a ficha'
       check(await db.from('patients').update({ name }).eq('id', patientId), doing)
       check(await db.from('clinical_records').upsert({ patient_id: patientId, ...record }, { onConflict: 'patient_id' }), doing)
+    },
+
+    async saveSection(patientId, section, content) {
+      check(
+        await db.from('anamnesis_sections').upsert({ patient_id: patientId, section, content }, { onConflict: 'patient_id,section' }),
+        'guardar a secção',
+      )
+    },
+
+    async saveMeals(patientId, plan) {
+      const doing = 'guardar o dia alimentar'
+      if (plan.remove.length) check(await db.from('usual_day_meals').delete().eq('patient_id', patientId).in('id', plan.remove), doing)
+      const added = []
+      for (const { id, ...meal } of plan.save) {
+        if (id) check(await db.from('usual_day_meals').update(meal).eq('id', id).eq('patient_id', patientId), doing)
+        else added.push({ patient_id: patientId, ...meal })
+      }
+      if (added.length) check(await db.from('usual_day_meals').insert(added), doing)
     },
 
     async attach(patientId, file, name) {
