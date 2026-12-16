@@ -1,4 +1,16 @@
-import { consentAction, consentDocumentPath, consentStatus, readConsentRoute, requestMessage, validateManual, type Consent } from './model'
+import { consentEmail } from '../../../supabase/functions/_shared/consent'
+import { PRIVACY_POLICY } from '../privacy/policy'
+import {
+  CONSENT_TEXT,
+  consentAction,
+  consentDocumentPath,
+  consentStatus,
+  LINK_MESSAGE,
+  readConsentRoute,
+  requestMessage,
+  validateManual,
+  type Consent,
+} from './model'
 
 // Made-up data only.
 const now = new Date('2026-12-04T10:00:00Z')
@@ -78,5 +90,22 @@ describe('messages and route', () => {
     expect(readConsentRoute('#/consentimento/abc_DEF-1')).toBe('abc_DEF-1')
     expect(readConsentRoute('#/consentimento/')).toBe('')
     expect(readConsentRoute('#/pacientes')).toBeNull()
+  })
+})
+
+// INU-117 (decided in INU-115): everything the patient reads calls her "tu", never "você".
+describe('the patient is addressed as "tu"', () => {
+  const FORMAL = /\b(sua|seu|suas|seus|si|você|pode|peça|abra|carregue|copie|confirme|fale|precisa)\b/i
+  it('in the consent text, its email and the acceptance page', () => {
+    const email = consentEmail('https://exemplo.pages.dev/#/consentimento/x', new Date('2026-12-18T10:00:00Z'))
+    const texts = [...CONSENT_TEXT.paragraphs, email.text, ...Object.values(LINK_MESSAGE).flatMap((m) => [m.title, m.text])]
+    for (const t of texts) expect(t).not.toMatch(FORMAL)
+    expect(email.text).toContain('A tua nutricionista pede o teu consentimento')
+  })
+  it('in the privacy policy', () => {
+    for (const s of PRIVACY_POLICY.sections) expect(`${s.title} ${s.text}`).not.toMatch(FORMAL)
+  })
+  it('changed the text version with the text', () => {
+    expect(CONSENT_TEXT.version).toBe('provisorio-2026-12b')
   })
 })

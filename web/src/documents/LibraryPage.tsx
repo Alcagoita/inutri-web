@@ -111,7 +111,7 @@ export function LibraryPage({ repository, files = browserFiles }: { repository: 
         <div>
           <h1>Biblioteca de documentos</h1>
           <p className="muted">
-            Documentos de apoio, receitas e ferramentas, carregados uma só vez. Dá-os a cada paciente no separador Documentos da página
+            Documentos de apoio, receitas e ferramentas, carregados uma só vez. Dê-os a cada paciente no separador Documentos da página
             dela. Os ficheiros ficam guardados no servidor europeu.
           </p>
         </div>

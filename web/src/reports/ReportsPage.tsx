@@ -397,7 +397,7 @@ export function ReportsPage({ repository, onCount }: { repository: ReportsReposi
     <main className="foods">
       <div className="foods-head">
         <div>
-          <h1>Reports da app</h1>
+          <h1>Relatórios da app</h1>
           <p className="muted">
             Tudo o que as pacientes preenchem na app chega aqui: feedback semanal, medições, perguntas e produtos que a app ainda não
             conhece.

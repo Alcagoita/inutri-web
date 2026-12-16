@@ -148,7 +148,7 @@ export function PatientsPage({
     void act(async () => {
       if (!row.email) await repository!.setEmail(row.id, email)
       await repository!.invite(row.id)
-      return `Convite enviado para ${email}, com um código de 6 dígitos para entrar na app.`
+      return `Convite enviado para ${email}, com um código de 6 algarismos para entrar na app.`
     })
   }
 
@@ -382,7 +382,7 @@ export function PatientsPage({
                 {current.status === 'no_app' && (
                   <>
                     <p className="muted small">
-                      Esta paciente é acompanhada sem a app. Se quiser a app, o convite cria a conta e envia um código de 6 dígitos por email.
+                      Esta paciente é acompanhada sem a app. Se quiser a app, o convite cria a conta e envia um código de 6 algarismos por email.
                     </p>
                     {!current.email && (
                       <div className="field">
@@ -411,7 +411,7 @@ export function PatientsPage({
                 {current.status === 'invited' && (
                   <>
                     <p className="muted small">
-                      A paciente escreve na app o código de 6 dígitos do email para escolher a palavra-passe.
+                      A paciente escreve na app o código de 6 algarismos do email para escolher a palavra-passe.
                     </p>
                     <button type="button" className="button secondary" onClick={() => onInvite(current)} disabled={busy}>
                       Reenviar convite

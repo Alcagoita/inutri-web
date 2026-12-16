@@ -81,7 +81,7 @@ describe('Evolution', () => {
     await user.click(await screen.findByRole('button', { name: '+ Registar medição' }))
     expect(screen.getByLabelText('Data')).toHaveValue(TODAY)
     await user.type(screen.getByLabelText('Peso (kg)'), '85,7')
-    await user.type(screen.getByLabelText('Cintura (cm)'), '93')
+    await user.type(screen.getByLabelText('Perímetro da cintura (cm)'), '93')
     await user.type(screen.getByLabelText('Massa muscular'), '30,1')
     await user.selectOptions(screen.getByLabelText('Unidade da massa muscular'), '%')
     await user.type(screen.getByLabelText('Medicamento GLP-1'), 'semaglutido')

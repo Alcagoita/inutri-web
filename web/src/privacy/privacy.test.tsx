@@ -38,7 +38,7 @@ describe('privacy policy', () => {
     render(<PrivacyPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
     expect(screen.getByText('Texto provisório')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Os seus direitos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Os teus direitos' })).toBeInTheDocument()
     expect(screen.getByText(`Versão do texto: ${CONSENT_TEXT.version}`)).toBeInTheDocument()
   })
 

@@ -124,12 +124,12 @@ export function requestMessage(code: string | undefined): string {
 
 /** What the acceptance page says. It never says whose link it is. */
 export const LINK_MESSAGE: Record<Exclude<LinkState, 'ready'>, { title: string; text: string }> = {
-  accepted: { title: 'Consentimento registado', text: 'A sua resposta ficou guardada. Já pode fechar esta página.' },
-  used: { title: 'Este link já foi usado', text: 'O consentimento já está registado. Não precisa de fazer mais nada.' },
-  expired: { title: 'Este link expirou', text: 'Peça um novo link à sua nutricionista.' },
+  accepted: { title: 'Consentimento registado', text: 'A tua resposta ficou guardada. Já podes fechar esta página.' },
+  used: { title: 'Este link já foi usado', text: 'O consentimento já está registado. Não precisas de fazer mais nada.' },
+  expired: { title: 'Este link expirou', text: 'Pede um novo link à tua nutricionista.' },
   invalid: {
     title: 'Este link não é válido',
-    text: 'Confirme que abriu o link completo do email. Se não funcionar, peça um novo à sua nutricionista.',
+    text: 'Confirma que abriste o link completo do email. Se não funcionar, pede um novo à tua nutricionista.',
   },
 }
 

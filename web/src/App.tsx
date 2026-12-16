@@ -228,7 +228,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
     setNotice(null)
     const typed = cleanCode(code)
     if (!isSixDigits(typed)) {
-      setError('Escreva os 6 dígitos do código do email.')
+      setError('Escreva os 6 algarismos do código do email.')
       return
     }
     const problem = newPasswordProblem(password, repeated)
@@ -263,7 +263,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
     event.preventDefault()
     const typed = cleanCode(code)
     if (!isSixDigits(typed)) {
-      setError('Escreva os 6 dígitos que a app mostra.')
+      setError('Escreva os 6 algarismos que a app mostra.')
       return
     }
     void run(async (a) => {
@@ -310,7 +310,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
     screen = (
       <form className="login" onSubmit={onCode} noValidate>
         <h1>Segundo passo</h1>
-        <p className="lead">Abra a sua app autenticadora e escreva o código de 6 dígitos que ela mostra agora.</p>
+        <p className="lead">Abra a sua app autenticadora e escreva o código de 6 algarismos que ela mostra agora.</p>
         <CodeField value={code} onChange={setCode} />
         <button type="submit" disabled={busy}>
           Confirmar
@@ -326,7 +326,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
         <h1>{first ? 'Registar a app autenticadora' : 'Registar um segundo autenticador'}</h1>
         <p className="lead">
           {first
-            ? 'Primeiro acesso: abra a app autenticadora (por exemplo, Google Authenticator, Microsoft Authenticator ou 1Password), leia este código QR e escreva o código de 6 dígitos que aparece.'
+            ? 'Primeiro acesso: abra a app autenticadora (por exemplo, Google Authenticator, Microsoft Authenticator ou 1Password), leia este código QR e escreva o código de 6 algarismos que aparece.'
             : 'Falta um autenticador de reserva. Use outro aparelho ou outra app (por exemplo, o 1Password ou um iPad). Assim, se perder um, continua a conseguir entrar.'}
         </p>
         <p className="step-count">Autenticador {first ? 1 : 2} de 2</p>
@@ -352,7 +352,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
     screen = (
       <form className="login" onSubmit={onForgot} noValidate>
         <h1>Recuperar a palavra-passe</h1>
-        <p className="lead">Enviamos um código para o email da sua conta. Depois escolhe uma nova palavra-passe.</p>
+        <p className="lead">Enviamos um código para o email da sua conta. Depois, escolha uma nova palavra-passe.</p>
         <div className="field">
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -425,7 +425,7 @@ export function App({ api, check = checkServer, now = nowSeconds, children = (s)
         </button>
         {messages}
         <ShieldNote>
-          A seguir pedimos o segundo passo: o <strong>código de 6 dígitos da sua app autenticadora</strong> (por exemplo,
+          A seguir pedimos o segundo passo: o <strong>código de 6 algarismos da sua app autenticadora</strong> (por exemplo,
           Google Authenticator, Microsoft Authenticator ou 1Password). É obrigatório, porque aqui há dados de saúde. A
           sessão fica aberta 7 dias neste computador.
         </ShieldNote>

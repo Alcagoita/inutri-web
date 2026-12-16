@@ -5,7 +5,8 @@
 // caused it: the website, another patient in the app, or the server. There is no session, so verify_jwt is off in
 // config.jsonc and the call carries a shared secret instead. Secrets set in Supabase, never in the repository:
 // WAITLIST_EMAIL_SECRET (the same value as waitlist_email_secret in the Vault), BREVO_API_KEY, AGENDA_EMAIL_FROM
-// (or CONSENT_EMAIL_FROM), AGENDA_EMAIL_FROM_NAME (optional). Runs in the EU (x-region eu-west-1).
+// (or CONSENT_EMAIL_FROM). The sender name is the app's name (_shared/app-name.ts). Runs in the EU (x-region eu-west-1).
+import { APP_NAME } from '../_shared/app-name.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { offerEmail, readOffer, sameSecret } from '../_shared/appointments.ts'
 
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'api-key': brevoKey, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: from, name: Deno.env.get('AGENDA_EMAIL_FROM_NAME') ?? undefined },
+      sender: { email: from, name: APP_NAME },
       to: [{ email: patient.email }],
       subject: email.subject,
       htmlContent: email.html,

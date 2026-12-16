@@ -28,7 +28,7 @@ describe('feedback answers', () => {
   it('lists behaviours first and weight last, with the three states and readable values', () => {
     const lines = answerLines(feedbackAna.answers, states)
     expect(lines.map((l) => l.key)).toEqual(['adesao_dias', 'agua_dias', 'energia', 'sintomas', 'dificuldade', 'peso'])
-    expect(lines[0]).toEqual({ key: 'adesao_dias', label: 'Adesão ao plano', value: '5 dias', state: 'correu_bem' })
+    expect(lines[0]).toEqual({ key: 'adesao_dias', label: 'Seguir o plano', value: '5 dias', state: 'correu_bem' })
     expect(lines[2]).toMatchObject({ value: 'Baixa', state: 'ficou_para_a_proxima' })
     expect(lines[3]).toMatchObject({ value: 'Náuseas', state: null })
     expect(lines[5]).toMatchObject({ value: '84,2 kg', state: null })
@@ -54,7 +54,7 @@ describe('the list', () => {
     expect(items.map((i) => i.key)).toEqual(['f-f1', 'q-f1', 'm-p2|2026-12-03', 'p-s1'])
     expect(items[0].summary).toBe('Semana 12 · 1 correu bem, 1 a construir, 1 para a próxima')
     expect(items[1].summary).toBe('«Posso trocar o lanche?»')
-    expect(items[2].summary).toBe('Peso 79,4 kg · cintura 91 cm · por confirmar')
+    expect(items[2].summary).toBe('Peso 79,4 kg · perímetro da cintura 91 cm · por confirmar')
   })
 
   it('counts unread feedback, pending measurements and unknown products as new', () => {

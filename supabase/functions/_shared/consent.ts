@@ -6,14 +6,14 @@
  * PROVISIONAL: example text until the lawyer's final text arrives (INU-56, point 6). Change the version with the text.
  */
 export const CONSENT_TEXT = {
-  version: 'provisorio-2026-12',
+  version: 'provisorio-2026-12b',
   provisional: true,
   title: 'Consentimento para o tratamento de dados de saúde',
   paragraphs: [
     'Texto provisório, de exemplo. O texto final será revisto por um jurista antes de ser usado com pacientes.',
-    'Para acompanhar o seu plano alimentar, a sua nutricionista guarda dados sobre si: o seu nome e contacto, as medições feitas nas consultas, o plano alimentar e as notas das consultas.',
-    'Estes dados são dados de saúde. São guardados em servidores na União Europeia e só a sua nutricionista tem acesso a eles.',
-    'Pode pedir a qualquer momento para ver, corrigir ou apagar os seus dados, ou retirar este consentimento, falando com a sua nutricionista.',
+    'Para acompanhar o teu plano alimentar, a tua nutricionista guarda dados sobre ti: o teu nome e contacto, as medições feitas nas consultas, o plano alimentar e as notas das consultas.',
+    'Estes dados são dados de saúde. São guardados em servidores na União Europeia e só a tua nutricionista tem acesso a eles.',
+    'Podes pedir a qualquer momento para ver, corrigir ou apagar os teus dados, ou retirar este consentimento, falando com a tua nutricionista.',
   ],
 } as const
 
@@ -76,8 +76,8 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 /** The email: the text and the link. No name and no health data (INU-56). */
 export function consentEmail(link: string, expires: Date): { subject: string; text: string; html: string } {
   const until = LONG.format(expires)
-  const intro = 'A sua nutricionista pede o seu consentimento para guardar os dados do seu acompanhamento.'
-  const action = `Para aceitar, abra o link e carregue em «Aceito». O link serve uma vez e é válido até ${until}.`
+  const intro = 'A tua nutricionista pede o teu consentimento para guardar os dados do teu acompanhamento.'
+  const action = `Para aceitar, abre o link e carrega em «Aceito». O link serve uma vez e é válido até ${until}.`
   const text = [intro, '', CONSENT_TEXT.title, ...CONSENT_TEXT.paragraphs, '', action, link].join('\n')
   const html = [
     `<p>${escape(intro)}</p>`,
@@ -85,7 +85,7 @@ export function consentEmail(link: string, expires: Date): { subject: string; te
     ...CONSENT_TEXT.paragraphs.map((p) => `<p>${escape(p)}</p>`),
     `<p>${escape(action)}</p>`,
     `<p><a href="${escape(link)}" style="display:inline-block;padding:12px 20px;background:#1F5135;color:#FBF6EE;border-radius:10px;text-decoration:none;font-weight:600">Ler e aceitar</a></p>`,
-    `<p style="font-size:13px;color:#5e574f">Se o botão não abrir, copie este endereço: ${escape(link)}</p>`,
+    `<p style="font-size:13px;color:#5e574f">Se o botão não abrir, copia este endereço: ${escape(link)}</p>`,
   ].join('\n')
   return { subject: 'Pedido de consentimento', text, html }
 }

@@ -5,8 +5,10 @@
 // "request" stores the request (rate limit in the database: 3 a day per email, 10 per network address) and sends the
 // confirmation email through Brevo (EU). Only "confirm", with the link's token, puts it on the agenda.
 // Only hashes of the token and of the network address are stored. Secrets set in Supabase, never in the repository:
-// BREVO_API_KEY, AGENDA_EMAIL_FROM (or CONSENT_EMAIL_FROM), AGENDA_EMAIL_FROM_NAME (optional), SITE_URL.
+// BREVO_API_KEY, AGENDA_EMAIL_FROM (or CONSENT_EMAIL_FROM), SITE_URL.
+// The sender name is the app's name (_shared/app-name.ts).
 // Runs in the EU: the website calls it with region eu-west-1.
+import { APP_NAME } from '../_shared/app-name.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { CONSENT_TEXT, tokenFromBytes } from '../_shared/consent.ts'
 import {
@@ -123,7 +125,7 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'api-key': brevoKey, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: from, name: Deno.env.get('AGENDA_EMAIL_FROM_NAME') ?? undefined },
+      sender: { email: from, name: APP_NAME },
       to: [{ email: request.email }],
       subject: email.subject,
       htmlContent: email.html,
