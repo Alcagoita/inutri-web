@@ -17,26 +17,22 @@ const form = (over: Partial<RecordForm> = {}): RecordForm => ({ ...recordToForm(
 
 describe('the record', () => {
   it('a new record has only the name', () => {
-    expect(form()).toMatchObject({ name: 'Ana Martins', birth_date: '', height_cm: '', goals: '' })
+    expect(form()).toMatchObject({ name: 'Ana Martins', birth_date: '', height_cm: '', target_weight_kg: '' })
   })
 
   it('fills from a saved record, height with a comma', () => {
     const f = recordToForm('Ana Martins', {
-      birth_date: '1984-03-12', sex: 'female', profession: 'Professora', phone: null, height_cm: 166.5, doctor: null, history: null,
-      usual_medication: null, allergies: 'Nenhuma conhecida', lab_results: null, habits: null, weight_history: null, goals: null,
-      initial_weight_kg: 92.4, target_weight_kg: 80,
+      birth_date: '1984-03-12', sex: 'female', profession: 'Professora', phone: null, height_cm: 166.5, doctor: null, initial_weight_kg: 92.4, target_weight_kg: 80,
     })
-    expect(f).toMatchObject({ birth_date: '1984-03-12', sex: 'female', height_cm: '166,5', allergies: 'Nenhuma conhecida', phone: '', initial_weight_kg: '92,4', target_weight_kg: '80' })
+    expect(f).toMatchObject({ birth_date: '1984-03-12', sex: 'female', height_cm: '166,5', phone: '', initial_weight_kg: '92,4', target_weight_kg: '80' })
   })
 
   it('saves trimmed values; empty fields become empty in the database', () => {
-    const result = validateRecord(form({ name: ' Ana Martins ', height_cm: '166', phone: '+351 900 000 000', goals: '  Caminhar mais  ' }), TODAY)
+    const result = validateRecord(form({ name: ' Ana Martins ', height_cm: '166', phone: '+351 900 000 000', profession: '  Professora  ' }), TODAY)
     expect(result).toEqual({
       name: 'Ana Martins',
       record: {
-        birth_date: null, sex: null, profession: null, phone: '+351 900 000 000', height_cm: 166, doctor: null, history: null,
-        usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Caminhar mais',
-        initial_weight_kg: null, target_weight_kg: null,
+        birth_date: null, sex: null, profession: 'Professora', phone: '+351 900 000 000', height_cm: 166, doctor: null, initial_weight_kg: null, target_weight_kg: null,
       },
     })
   })

@@ -8,7 +8,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
   const db = {
     from(table: string) {
       const chain: Record<string, unknown> = {}
-      for (const op of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'order', 'maybeSingle']) {
+      for (const op of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'in', 'order', 'maybeSingle']) {
         chain[op] = (...args: unknown[]) => {
           calls.push({ table, op, args })
           return chain
@@ -32,9 +32,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
 }
 
 const record: ClinicalRecord = {
-  birth_date: '1984-03-12', sex: 'female', profession: null, phone: null, height_cm: 166, doctor: null, history: null,
-  usual_medication: null, allergies: null, lab_results: null, habits: null, weight_history: null, goals: 'Objetivo inventado',
-  initial_weight_kg: 92.4, target_weight_kg: 80,
+  birth_date: '1984-03-12', sex: 'female', profession: null, phone: null, height_cm: 166, doctor: null, initial_weight_kg: 92.4, target_weight_kg: 80,
 }
 
 describe('supabaseClinicalRepository', () => {
@@ -56,9 +54,66 @@ describe('supabaseClinicalRepository', () => {
     expect(String(calls.find((c) => c.table === 'clinical_records' && c.op === 'select')?.args[0])).toContain('initial_weight_kg, target_weight_kg')
   })
 
-  it('a patient without a record yet has none', async () => {
+  it('a patient without a record yet has none, and a blank anamnesis', async () => {
     const { db } = fakeDb()
-    expect((await supabaseClinicalRepository(db).load('pat-1')).record).toBeNull()
+    expect(await supabaseClinicalRepository(db).load('pat-1')).toMatchObject({ record: null, sections: [], meals: [] })
+  })
+
+  it('loads the anamnesis sections and the usual day of one patient, meals in the order of the day (INU-102)', async () => {
+    const section = { section: 'allergies', content: { allergies: 'Marisco' }, updated_at: '2026-12-10T10:00:00Z', updated_by: 'patient', patient_filled_at: '2026-12-10T10:00:00Z' }
+    const { db, calls } = fakeDb({ anamnesis_sections: { data: [section] }, usual_day_meals: { data: [] } })
+    const out = await supabaseClinicalRepository(db).load('pat-1')
+    expect(out.sections).toEqual([section])
+    for (const t of ['anamnesis_sections', 'usual_day_meals'])
+      expect(calls).toContainEqual({ table: t, op: 'eq', args: ['patient_id', 'pat-1'] })
+    expect(calls).toContainEqual({ table: 'usual_day_meals', op: 'order', args: ['position'] })
+  })
+
+  it('saves one section per patient; the database stamps who and when (INU-102)', async () => {
+    const { db, calls } = fakeDb()
+    await supabaseClinicalRepository(db).saveSection('pat-1', 'allergies', { allergies: 'Marisco' })
+    expect(calls).toEqual([
+      {
+        table: 'anamnesis_sections',
+        op: 'upsert',
+        args: [{ patient_id: 'pat-1', section: 'allergies', content: { allergies: 'Marisco' } }, { onConflict: 'patient_id,section' }],
+      },
+    ])
+  })
+
+  it('saves the usual day: removes, then changes, then adds the meals of the patient (INU-102)', async () => {
+    const { db, calls } = fakeDb()
+    await supabaseClinicalRepository(db).saveMeals('pat-1', {
+      save: [
+        { id: 'm1', position: 1, name: 'Pequeno-almoço', time: '08:00', place: null, foods: 'Iogurte', drinks: null },
+        { position: 2, name: 'Almoço', time: null, place: 'Trabalho', foods: null, drinks: 'Água' },
+      ],
+      remove: ['m2'],
+    })
+    const writes = calls.filter((c) => ['delete', 'update', 'insert'].includes(c.op)).map((c) => c.op)
+    expect(writes).toEqual(['delete', 'update', 'insert'])
+    expect(calls).toContainEqual({ table: 'usual_day_meals', op: 'in', args: ['id', ['m2']] })
+    expect(calls).toContainEqual({
+      table: 'usual_day_meals',
+      op: 'update',
+      args: [{ position: 1, name: 'Pequeno-almoço', time: '08:00', place: null, foods: 'Iogurte', drinks: null }],
+    })
+    expect(calls).toContainEqual({ table: 'usual_day_meals', op: 'eq', args: ['id', 'm1'] })
+    expect(calls).toContainEqual({
+      table: 'usual_day_meals',
+      op: 'insert',
+      args: [[{ patient_id: 'pat-1', position: 2, name: 'Almoço', time: null, place: 'Trabalho', foods: null, drinks: 'Água' }]],
+    })
+  })
+
+  it('a failed meal is reported without its content', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { db } = fakeDb({ usual_day_meals: { error: { code: '23514' } } })
+    await expect(
+      supabaseClinicalRepository(db).saveMeals('pat-1', { save: [{ position: 1, name: 'Jantar', time: null, place: null, foods: 'Sopa', drinks: null }], remove: [] }),
+    ).rejects.toThrow('Não foi possível guardar o dia alimentar. Tente outra vez.')
+    expect(JSON.stringify(error.mock.calls)).not.toContain('Sopa')
+    error.mockRestore()
   })
 
   it('saves the name on the patient and the rest in one record per patient', async () => {

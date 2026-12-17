@@ -321,6 +321,20 @@ a.patient-name { color: var(--rind); }
 .note-text { white-space: pre-wrap; line-height: 1.5; }
 .note-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .doc-name { font-weight: 600; }
+/* Anamnese por secções e dia alimentar habitual (INU-102) */
+.anamnesis { display: flex; flex-direction: column; gap: 12px; }
+.anamnesis-nav { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--cream); }
+.anamnesis-chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--rind); cursor: pointer; }
+.anamnesis-chip:hover { background: var(--light-green); }
+.anamnesis-section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 56px; }
+.anamnesis-section h4 { margin: 0; font-size: 15px; color: var(--rind); }
+.anamnesis-stamp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.patient-filled { padding: 2px 10px; border-radius: 99px; background: var(--light-salmon); color: var(--seed); font-weight: 600; }
+.usual-day { display: flex; flex-direction: column; gap: 10px; }
+.usual-meal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.usual-meal legend { padding: 0 6px; font-weight: 600; color: var(--rind); }
+.usual-meal-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; width: 100%; }
+.usual-meal-fields .wide { grid-column: span 2; }
 @media (max-width: 900px) {
   .clinical-grid { grid-template-columns: 1fr; }
 }

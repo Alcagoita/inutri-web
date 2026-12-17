@@ -6,7 +6,6 @@ import { PatientsError } from '../patients/repository'
 import {
   ACCEPT,
   SEX_LABEL,
-  TEXT_FIELDS,
   age,
   checkFile,
   nameFromFile,
@@ -15,11 +14,11 @@ import {
   recordToForm,
   validateRecord,
   type ClinicalAttachment,
-  type ClinicalRecord,
   type RecordErrors,
   type RecordForm,
 } from './model'
-import type { ClinicalRepository } from './repository'
+import type { ClinicalData, ClinicalRepository } from './repository'
+import { Anamnesis } from './AnamnesisSections'
 
 function message(error: unknown): string {
   return error instanceof PatientsError ? error.message : 'Não foi possível concluir. Tente outra vez.'
@@ -89,7 +88,8 @@ export function WeightReferenceWindow({ form }: { form: Pick<RecordForm, 'height
 }
 
 /**
- * The private clinical record (INU-11): personal and clinical data from the first consult and clinical attachments.
+ * The private clinical record (INU-11): personal data and the anamnesis by sections (INU-102) from the first consult,
+ * and clinical attachments.
  * The notes of each consult are in the "Consultas" tab (INU-91). Only the patient's professional sees it; it never
  * reaches the app. Works for every app status.
  */
@@ -107,7 +107,7 @@ export function ClinicalRecordTab({
   onSaved?: () => void
   download?: (url: string) => void
 }) {
-  const [loaded, setLoaded] = useState<{ record: ClinicalRecord | null; attachments: ClinicalAttachment[] } | null>(null)
+  const [loaded, setLoaded] = useState<ClinicalData | null>(null)
   const [form, setForm] = useState<RecordForm | null>(null)
   const [errors, setErrors] = useState<RecordErrors>({})
   const [attaching, setAttaching] = useState<{ file: File | null; name: string; error?: string } | null>(null)
@@ -215,7 +215,8 @@ export function ClinicalRecordTab({
       )}
 
       <div className="clinical-grid">
-        <form className="clinical-record" onSubmit={onSaveRecord} noValidate aria-label="Ficha clínica">
+        <div className="clinical-record">
+        <form onSubmit={onSaveRecord} noValidate aria-label="Ficha clínica">
           <section className="card" aria-labelledby="cr-personal">
             <div className="clinical-section-head">
               <h3 id="cr-personal">Dados pessoais</h3>
@@ -272,21 +273,6 @@ export function ClinicalRecordTab({
                 <input {...field('doctor')} />
               </div>
             </div>
-          </section>
-
-          <section className="card" aria-labelledby="cr-clinical">
-            <div className="clinical-section-head">
-              <h3 id="cr-clinical">Dados clínicos</h3>
-              <span className="muted small">Preenchidos na primeira consulta, atualizáveis</span>
-            </div>
-            <div className="clinical-texts">
-              {TEXT_FIELDS.map((f) => (
-                <div className="field" key={f.key}>
-                  <label htmlFor={`cr-${f.key}`}>{f.label}</label>
-                  <textarea rows={f.rows} {...field(f.key)} />
-                </div>
-              ))}
-            </div>
             <div className="form-actions">
               <button type="submit" className="button" disabled={busy}>
                 Guardar ficha
@@ -294,6 +280,17 @@ export function ClinicalRecordTab({
             </div>
           </section>
         </form>
+
+        <Anamnesis
+          patientId={patient.id}
+          sections={loaded.sections}
+          meals={loaded.meals}
+          repository={repository}
+          today={today}
+          busy={busy}
+          act={(work, done) => act(work, done)}
+        />
+        </div>
 
         <div className="clinical-side">
           <WeightReferenceWindow form={form} />
