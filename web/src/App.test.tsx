@@ -93,7 +93,7 @@ describe('entry screen', () => {
     renderApp(fakeServer().api)
     expect(screen.getByText(__APP_NAME__)).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
-    expect(screen.getByText(/código de 6 dígitos da sua app autenticadora/)).toBeInTheDocument()
+    expect(screen.getByText(/código de 6 algarismos da sua app autenticadora/)).toBeInTheDocument()
     expect(await screen.findByText('Ligado ao servidor')).toBeInTheDocument()
   })
 

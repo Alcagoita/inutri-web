@@ -276,6 +276,8 @@
       // Brevo (EU) sends the emails (INU-24). The login, key and sender address come from the environment
       // (supabase/.env locally, never committed): SMTP_USER, SMTP_KEY, SMTP_SENDER_EMAIL (a sender verified in
       // Brevo). The sender is a temporary one until the app has a name and a domain; then it is changed there.
+      // sender_name is the app's name from config/app.properties (INU-117): this file cannot read it, so
+      // web/src/emails.test.ts checks that both match.
       "smtp": {
         "enabled": true,
         "host": "smtp-relay.brevo.com",

@@ -165,7 +165,7 @@ describe('PlanSheet', () => {
     expect(paper).toHaveTextContent('152 kcal · proteína 5,2 g · hidratos 24,0 g · gordura 2,8 g')
     expect(paper).toHaveTextContent('Fonte: Base de Dados da Composição de Alimentos')
     // Her note at the end, signed with her name; the footer without a profile has her name only.
-    expect(paper).toHaveTextContent('Nota da nutricionistaBeber água.Dra. Teste Exemplo')
+    expect(paper).toHaveTextContent('Nota da tua nutricionistaBeber água.Dra. Teste Exemplo')
     expect(paper.querySelector('.print-footer')).toHaveTextContent(/^Dra\. Teste Exemplo$/)
     print.mockRestore()
   })

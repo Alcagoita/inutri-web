@@ -85,7 +85,7 @@ describe('ReportsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(repo.correct).toHaveBeenCalledWith('m1', 79.1)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar cintura' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar perímetro da cintura' }))
     expect(repo.confirm).toHaveBeenCalledWith('m2')
     expect(await screen.findByText('Valor confirmado.')).toBeInTheDocument()
   })

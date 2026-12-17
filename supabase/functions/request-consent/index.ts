@@ -4,7 +4,8 @@
 // Called by the website with { patientId } only. The patient is read and the request written with the caller's own
 // session, so the access rules decide: only her own professional, with the second step, and only a patient with an
 // email (INU-58). Secrets set in Supabase, never in the repository: BREVO_API_KEY, CONSENT_EMAIL_FROM,
-// CONSENT_EMAIL_FROM_NAME (optional), SITE_URL. Runs in the EU: the website calls it with region eu-west-1.
+// SITE_URL. The sender name is the app's name (_shared/app-name.ts). Runs in the EU: the website calls it with region eu-west-1.
+import { APP_NAME } from '../_shared/app-name.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import {
   CONSENT_TEXT,
@@ -76,7 +77,7 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'api-key': brevoKey, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: from, name: Deno.env.get('CONSENT_EMAIL_FROM_NAME') ?? undefined },
+      sender: { email: from, name: APP_NAME },
       to: [{ email: patient!.email }],
       subject: email.subject,
       htmlContent: email.html,

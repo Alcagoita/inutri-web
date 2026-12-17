@@ -186,7 +186,7 @@ describe('the form', () => {
         height_cm: 'Altura em cm, entre 50 e 250.',
         age_years: 'Idade em anos, entre 1 e 120.',
         sex: 'Escolha o género.',
-        waist_cm: 'Cintura em cm, entre 30 e 250.',
+        waist_cm: 'Perímetro da cintura em cm, entre 30 e 250.',
         activity_factor: 'Fator entre 1 e 2,5 (por exemplo 1,55).',
       },
     })

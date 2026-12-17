@@ -30,8 +30,8 @@ export type Display = Record<MassKind, MassDisplay>
 
 export const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'weight', label: 'Peso' },
-  { kind: 'waist', label: 'Cintura' },
-  { kind: 'hip', label: 'Anca' },
+  { kind: 'waist', label: 'Perímetro da cintura' },
+  { kind: 'hip', label: 'Perímetro da anca' },
   { kind: 'fat_mass', label: 'Massa gorda' },
   { kind: 'muscle_mass', label: 'Massa muscular' },
 ]

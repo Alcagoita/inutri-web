@@ -293,7 +293,7 @@ export function readInputs(f: NeedsForm): { inputs: NeedsInputs } | { errors: Ne
   if (height === null || height < 50 || height > 250) errors.height_cm = 'Altura em cm, entre 50 e 250.'
   if (years === null || !Number.isInteger(years) || years < 1 || years > 120) errors.age_years = 'Idade em anos, entre 1 e 120.'
   if (!f.sex) errors.sex = 'Escolha o género.'
-  if (f.waist_cm.trim() && (waist === null || waist < 30 || waist > 250)) errors.waist_cm = 'Cintura em cm, entre 30 e 250.'
+  if (f.waist_cm.trim() && (waist === null || waist < 30 || waist > 250)) errors.waist_cm = 'Perímetro da cintura em cm, entre 30 e 250.'
   if (factor === null || factor < 1 || factor > 2.5) errors.activity_factor = 'Fator entre 1 e 2,5 (por exemplo 1,55).'
   if (Object.keys(errors).length) return { errors }
   return {

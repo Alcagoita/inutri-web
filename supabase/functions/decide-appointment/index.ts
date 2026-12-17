@@ -9,9 +9,9 @@
 // and location are read with the caller's own session, so the access rules and the appointment rules decide: only
 // her own professional, with the second step, and only a request still waiting. The decision is kept even when the
 // email cannot be sent: the answer says whether it left. Secrets set in Supabase, never in the repository:
-// BREVO_API_KEY, AGENDA_EMAIL_FROM (or CONSENT_EMAIL_FROM), AGENDA_EMAIL_FROM_NAME (optional),
-// SITE_URL (the public page's address in a refusal). Runs in the EU: the
-// website calls it with region eu-west-1.
+// BREVO_API_KEY, AGENDA_EMAIL_FROM (or CONSENT_EMAIL_FROM), SITE_URL (the public page's address in a refusal).
+// The sender name is the app's name (_shared/app-name.ts). Runs in the EU: the website calls it with region eu-west-1.
+import { APP_NAME } from '../_shared/app-name.ts'
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { decisionEmail, lisbonDate, NEW_PATIENT, readDecision, type DecisionAnswer, type DecisionRequest } from '../_shared/appointments.ts'
 import { bookingLink } from '../_shared/booking.ts'
@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'api-key': brevoKey, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: from, name: Deno.env.get('AGENDA_EMAIL_FROM_NAME') ?? undefined },
+      sender: { email: from, name: APP_NAME },
       to: [{ email: decided.email }],
       subject: email.subject,
       htmlContent: email.html,

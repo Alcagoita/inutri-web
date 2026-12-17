@@ -327,12 +327,12 @@ export function Evolution({
                 {fieldError('weight')}
               </div>
               <div className="field">
-                <label htmlFor="m-waist">Cintura (cm)</label>
+                <label htmlFor="m-waist">Perímetro da cintura (cm)</label>
                 <input id="m-waist" inputMode="decimal" {...field('waist')} />
                 {fieldError('waist')}
               </div>
               <div className="field">
-                <label htmlFor="m-hip">Anca (cm)</label>
+                <label htmlFor="m-hip">Perímetro da anca (cm)</label>
                 <input id="m-hip" inputMode="decimal" {...field('hip')} />
                 {fieldError('hip')}
               </div>
@@ -446,7 +446,7 @@ export function Evolution({
           </div>
         )}
         {rows.some((r) => r.pending) && (
-          <p className="muted small">Os registos por confirmar entram no gráfico quando os confirmar nos Reports.</p>
+          <p className="muted small">Os registos por confirmar entram no gráfico quando os confirmar nos Relatórios.</p>
         )}
       </section>
     </>

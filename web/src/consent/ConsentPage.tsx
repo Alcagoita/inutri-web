@@ -19,7 +19,7 @@ export function ConsentPage({ token, repository }: { token: string; repository: 
     repository
       .check(token)
       .then((s) => live && setState(s))
-      .catch((e) => live && setError(e instanceof PatientsError ? e.message : 'Não foi possível abrir o pedido. Tente outra vez.'))
+      .catch((e) => live && setError(e instanceof PatientsError ? e.message : 'Não foi possível abrir o pedido. Tenta outra vez.'))
     return () => {
       live = false
     }
@@ -32,7 +32,7 @@ export function ConsentPage({ token, repository }: { token: string; repository: 
     try {
       setState(await repository.accept(token))
     } catch (e) {
-      setError(e instanceof PatientsError ? e.message : 'Não foi possível guardar. Tente outra vez.')
+      setError(e instanceof PatientsError ? e.message : 'Não foi possível guardar. Tenta outra vez.')
     } finally {
       setBusy(false)
     }

@@ -146,7 +146,7 @@ export type PatientFilter =
   | `activity-${ActivityLevel | 'none'}`
 
 export const FILTER_LABEL: Record<PatientFilter, string> = {
-  all: 'Todos',
+  all: 'Todas',
   glp1: 'Com GLP-1',
   'no-glp1': 'Sem GLP-1',
   unread: 'Feedback por ler',

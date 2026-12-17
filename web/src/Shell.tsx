@@ -8,7 +8,7 @@ const SECTIONS: { id: Section; label: string; href: string }[] = [
   { id: 'pacientes', label: 'Pacientes', href: '#/pacientes' },
   { id: 'alimentos', label: 'Alimentos', href: '#/alimentos' },
   { id: 'documentos', label: 'Documentos', href: '#/documentos' },
-  { id: 'reports', label: 'Reports', href: '#/reports' },
+  { id: 'reports', label: 'Relatórios', href: '#/reports' },
 ]
 
 /** The website's frame after login: top bar with the sections, her name and "Sair". */

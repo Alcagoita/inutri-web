@@ -108,7 +108,7 @@ describe('patients list', () => {
     expect(screen.queryByRole('link', { name: 'Eva Lopes' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Sem GLP-1/ }))
     expect(screen.getByRole('link', { name: 'Eva Lopes' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Todos (2)' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Todas (2)' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('filters by activity level, and a second click shows everyone again (INU-68)', async () => {

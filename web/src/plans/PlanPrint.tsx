@@ -37,7 +37,7 @@ export function PlanPrint({ plan }: { plan: PrintPlan }) {
         </dl>
         <div className="print-message">
           <h2>Este plano foi feito para ti</h2>
-          <p>Usa-o como guia, não como regra rígida. Qualquer dúvida, fala comigo: vamos ajustando juntas.</p>
+          <p>Usa-o como guia, não como regra rígida. Qualquer dúvida, fala comigo: vamos ajustá-lo juntas.</p>
         </div>
         <div className="print-cover-foot">
           {plan.signature && <p className="print-cover-name">{plan.signature}</p>}
@@ -91,7 +91,7 @@ export function PlanPrint({ plan }: { plan: PrintPlan }) {
 
               {plan.note && (
                 <section className="print-note">
-                  <h2>Nota da nutricionista</h2>
+                  <h2>Nota da tua nutricionista</h2>
                   <p>{plan.note}</p>
                   {plan.signature && <p className="print-sign">{plan.signature}</p>}
                 </section>

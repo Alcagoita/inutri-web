@@ -69,7 +69,7 @@ export function supabaseReportsRepository(db: SupabaseClient, now: () => Date = 
 
   return {
     async load() {
-      const doing = 'carregar os reports'
+      const doing = 'carregar os relatórios'
       const since = new Date(now().getTime() - DAYS * 86_400_000).toISOString()
       const [patients, feedback, measurements, pending, requests] = await Promise.all([
         db.from('patients').select('id, name, first_consult_date').order('name'),

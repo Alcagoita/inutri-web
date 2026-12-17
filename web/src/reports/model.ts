@@ -63,7 +63,7 @@ type Question = { key: string; label: string; kind: 'days' | 'option' | 'symptom
 
 /** Behaviours first, then the free texts, weight and perimeter last. */
 export const QUESTIONS: Question[] = [
-  { key: 'adesao_dias', label: 'Adesão ao plano', kind: 'days' },
+  { key: 'adesao_dias', label: 'Seguir o plano', kind: 'days' },
   { key: 'proteina_dias', label: 'Proteína de acordo com o plano', kind: 'days' },
   { key: 'agua_dias', label: 'Água ao longo do dia', kind: 'days' },
   { key: 'atividade_dias', label: 'Atividade física (30 min)', kind: 'days' },
@@ -77,7 +77,7 @@ export const QUESTIONS: Question[] = [
   { key: 'dificuldade', label: 'Principal dificuldade', kind: 'text' },
   { key: 'melhorar', label: 'O que quer melhorar', kind: 'text' },
   { key: 'peso', label: 'Peso', kind: 'measure' },
-  { key: 'perimetro', label: 'Perímetro abdominal', kind: 'measure' },
+  { key: 'perimetro', label: 'Perímetro da cintura', kind: 'measure' },
 ]
 
 const OPTION_LABEL: Record<string, string> = {
@@ -195,8 +195,8 @@ export interface ReportItem {
 
 const KIND_LABEL: Record<PatientMeasurement['kind'], string> = {
   weight: 'Peso',
-  waist: 'Cintura',
-  hip: 'Anca',
+  waist: 'Perímetro da cintura',
+  hip: 'Perímetro da anca',
   fat_mass: 'Massa gorda',
   muscle_mass: 'Massa muscular',
 }

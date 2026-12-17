@@ -8,6 +8,8 @@
   --seed: #2e2a26;
   --honey: #f2c26b;
   --light-salmon: #fce3dd;
+  /* Soft seed: secondary text only (help, dates, captions), never headings or buttons (INU-115). */
+  --soft-seed: #5e574f;
   --line: #d9d2c5;
   --card-line: #e8e1d4;
   font-family: Inter, system-ui, sans-serif;
@@ -137,7 +139,7 @@ button.link:hover { color: var(--seed); }
 
 /* Shared controls */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.muted { margin: 0; color: #5e574f; }
+.muted { margin: 0; color: var(--soft-seed); }
 .button {
   position: relative; display: inline-flex; align-items: center; gap: 6px;
   padding: 11px 16px; border-radius: 10px; border: 1px solid var(--rind);
@@ -167,7 +169,7 @@ button.link:hover { color: var(--seed); }
 .foods-intro { background: #fff; border: 1px solid var(--honey); border-radius: 14px; padding: 14px 18px; }
 .foods-intro p { margin: 0; line-height: 1.5; }
 .foods-notice { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--light-green); }
-.foods-notice.error { background: var(--light-salmon); }
+.foods-notice.error { background: var(--light-salmon); border: 1px solid var(--salmon); color: var(--seed); }
 .foods-notice p { margin: 0; }
 .foods-notice details { margin-top: 8px; font-size: 14px; }
 .foods-body { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
@@ -182,20 +184,20 @@ button.link:hover { color: var(--seed); }
 .chip[aria-pressed='true'] { background: var(--rind); border-color: var(--rind); color: var(--cream); font-weight: 600; }
 .table-scroll { overflow-x: auto; position: relative; }
 .foods-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1120px; font-variant-numeric: tabular-nums; }
-.foods-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.foods-table td { padding: 10px; border-top: 1px solid #efe9de; }
+.foods-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: var(--soft-seed); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.foods-table td { padding: 10px; border-top: 1px solid var(--card-line); }
 .foods-table .num { text-align: right; }
 .food-name { font-weight: 600; }
 .source { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; color: var(--seed); }
 .source-insa { background: #fff; border: 1px solid var(--rind); }
 .source-edited { background: var(--light-green); }
-.source-manual { background: var(--light-salmon); }
-.foods-source { margin: 0; font-size: 13px; color: #5e574f; }
+.source-manual { background: var(--cream); border: 1px solid var(--line); }
+.foods-source { margin: 0; font-size: 13px; color: var(--soft-seed); }
 .foods-form form { display: flex; flex-direction: column; gap: 14px; }
 .foods-form .field input { padding: 11px 12px; }
 .nutrients { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
-.field-error { font-size: 13px; color: #8a2f22; }
-.field input[aria-invalid='true'] { border-color: #8a2f22; }
+.field-error { font-size: 13px; color: var(--seed); background: var(--light-salmon); border-left: 3px solid var(--salmon); padding: 2px 8px; border-radius: 4px; }
+.field input[aria-invalid='true'] { border-color: var(--salmon); }
 .supermarkets { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .supermarkets legend { font-size: 14px; font-weight: 500; margin-bottom: 8px; padding: 0; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
@@ -210,18 +212,18 @@ button.link:hover { color: var(--seed); }
 /* Pacientes (INU-7) */
 .patients { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
 .patients-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 980px; font-variant-numeric: tabular-nums; }
-.patients-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.patients-table td { padding: 12px 10px; border-top: 1px solid #efe9de; vertical-align: top; }
+.patients-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: var(--soft-seed); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.patients-table td { padding: 12px 10px; border-top: 1px solid var(--card-line); vertical-align: top; }
 .patients-table tr[aria-selected='true'] td { background: #fff; }
 .patient-name { padding: 0; font-weight: 600; text-align: left; white-space: nowrap; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; color: var(--seed); }
 .pill-green, .pill-active { background: var(--light-green); color: var(--rind); }
 .pill-plain { background: #fff; border: 1px solid var(--line); }
-.pill-invited { background: var(--honey); }
-.pill-deactivated, .pill-no_app { background: #efe9de; }
-.plan-alert { display: block; margin-top: 6px; font-size: 13px; color: var(--seed); background: #fdf1d8; border-left: 3px solid var(--honey); padding: 4px 8px; border-radius: 4px; }
+.pill-invited { background: #fff; border: 1px solid var(--rind); }
+.pill-deactivated, .pill-no_app { background: var(--card-line); }
+.plan-alert { display: block; margin-top: 6px; font-size: 13px; color: var(--seed); background: var(--cream); border-left: 3px solid var(--honey); padding: 4px 8px; border-radius: 4px; }
 .trend { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.access { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; border-top: 1px solid #efe9de; padding-top: 14px; }
+.access { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; border-top: 1px solid var(--card-line); padding-top: 14px; }
 .access h3 { margin: 0; font-size: 15px; color: var(--rind); }
 .access p { margin: 0; }
 .small { font-size: 13px; line-height: 1.5; }
@@ -242,7 +244,7 @@ a.patient-name { color: var(--rind); }
 .tabs a[aria-current='page'] { color: var(--rind); font-weight: 600; border-bottom-color: var(--rind); }
 .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .summary-card { gap: 6px; }
-.summary-card h2 { font-size: 13px; font-weight: 600; color: #5e574f; }
+.summary-card h2 { font-size: 13px; font-weight: 600; color: var(--soft-seed); }
 .summary-value { margin: 0; font-size: 26px; font-weight: 700; color: var(--rind); font-variant-numeric: tabular-nums; }
 .summary-aside { margin-left: 10px; font-size: 14px; font-weight: 600; color: var(--seed); }
 
@@ -259,7 +261,7 @@ a.patient-name { color: var(--rind); }
 .reports { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
 .report-list { flex: 999 1 560px; min-width: 0; padding: 8px; }
 .report-list ul { list-style: none; margin: 0; padding: 0; }
-.report-list li + li { border-top: 1px solid #efe9de; }
+.report-list li + li { border-top: 1px solid var(--card-line); }
 .report-list > p { padding: 10px 14px; }
 .report-row { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--seed); text-align: left; cursor: pointer; }
 .report-row:hover, .report-row[aria-current='true'] { background: var(--cream); }
@@ -269,26 +271,26 @@ a.patient-name { color: var(--rind); }
 .report-who { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .report-when { flex: none; }
 .type { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--light-green); color: var(--rind); font-weight: 600; }
-.type-measurement { background: #fdf0d3; }
+.type-measurement { background: var(--cream); border: 1px solid var(--line); }
 .type-question { background: var(--light-salmon); }
 .type-product { background: var(--cream); border: 1px solid var(--line); }
 .report-side { flex: 1 1 380px; min-width: 0; position: sticky; top: 16px; }
 .report-detail h2 { margin: 0 0 4px; }
 .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.answers li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #efe9de; font-size: 14px; }
-.answers li > span:first-child { color: #5e574f; }
+.answers li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--card-line); font-size: 14px; }
+.answers li > span:first-child { color: var(--soft-seed); }
 .answers .answer-value { text-align: right; }
 .state { flex: none; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--seed); }
 .state-correu_bem { background: var(--light-green); color: var(--rind); }
-.state-a_construir { background: #fdf0d3; }
+.state-a_construir { background: var(--honey); }
 .state-ficou_para_a_proxima { background: var(--cream); border: 1px solid var(--line); }
 .report-question, .report-reply { background: var(--light-salmon); border-radius: 12px; padding: 12px 14px; }
 .report-reply { background: var(--light-green); }
 .report-question p, .report-reply p { margin: 4px 0 0; }
 .report-detail textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
 .report-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.report-table th { text-align: left; padding: 6px 8px; font-size: 12px; font-weight: 600; color: #5e574f; text-transform: uppercase; letter-spacing: 0.04em; }
-.report-table td { padding: 8px; border-top: 1px solid #efe9de; vertical-align: top; }
+.report-table th { text-align: left; padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--soft-seed); text-transform: uppercase; letter-spacing: 0.04em; }
+.report-table td { padding: 8px; border-top: 1px solid var(--card-line); vertical-align: top; }
 .report-table td:nth-child(2) { white-space: nowrap; }
 .report-table .correct { display: inline-flex; gap: 4px; align-items: center; }
 .report-table .correct input { width: 72px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
@@ -315,7 +317,7 @@ a.patient-name { color: var(--rind); }
 .clinical textarea { resize: vertical; }
 .note-form { display: flex; flex-direction: column; gap: 10px; }
 .notes, .attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.notes li, .attachments li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid #efe9de; }
+.notes li, .attachments li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--card-line); }
 .attachments li { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .notes strong { color: var(--rind); font-size: 14px; }
 .note-text { white-space: pre-wrap; line-height: 1.5; }
@@ -354,11 +356,11 @@ a.patient-name { color: var(--rind); }
 .review-option { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
 .review-option:has(input:checked) { border-color: var(--rind); }
 .review-went_well:has(input:checked), .pill-review-went_well { background: var(--light-green); color: var(--rind); }
-.review-building:has(input:checked), .pill-review-building { background: #fdf0d3; border-color: var(--honey); }
+.review-building:has(input:checked), .pill-review-building { background: var(--honey); border-color: var(--honey); }
 .review-next_time:has(input:checked), .pill-review-next_time { background: var(--cream); border: 1px solid var(--line); }
 .keep-goal { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .consult-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.consult-history > li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid #efe9de; }
+.consult-history > li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--card-line); }
 .consult-history > li > strong { color: var(--rind); }
 .consult-history .notes li { padding: 6px 0; border-top: 0; }
 .goals { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
@@ -369,15 +371,15 @@ a.patient-name { color: var(--rind); }
 .section-head p { margin: 4px 0 0; }
 .unit-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chart { width: 100%; height: auto; display: block; }
-.chart-grid line { stroke: #efe9de; stroke-width: 1; }
-.chart-label text { font-size: 11px; fill: #5e574f; }
+.chart-grid line { stroke: var(--card-line); stroke-width: 1; }
+.chart-label text { font-size: 11px; fill: var(--soft-seed); }
 .chart-line { fill: none; stroke: var(--rind); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .chart-point circle { fill: #fff; stroke: var(--rind); stroke-width: 2; }
 .chart-dose-line line { stroke: var(--rind); stroke-width: 1; stroke-dasharray: 3 4; }
 .chart-dose rect, .legend-dose { fill: var(--lime); stroke: var(--rind); stroke-width: 1.5; }
 .chart-dose text { font-size: 11px; font-weight: 600; fill: var(--rind); }
 .legend-line { fill: var(--rind); }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #5e574f; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--soft-seed); }
 .chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
 .measure-form { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--card-line); border-radius: 12px; padding: 16px; background: #fff; }
 .measure-form h3 { margin: 0; font-size: 16px; color: var(--rind); }
@@ -387,10 +389,10 @@ a.patient-name { color: var(--rind); }
 .with-unit { display: flex; gap: 6px; }
 .with-unit input { flex: 1; width: 100%; }
 .records-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px; font-variant-numeric: tabular-nums; }
-.records-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.records-table td { padding: 10px; border-top: 1px solid #efe9de; }
+.records-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: var(--soft-seed); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.records-table td { padding: 10px; border-top: 1px solid var(--card-line); }
 .records-table .num { text-align: right; }
-.records-table tr.pending td { background: #fdf8ee; }
+.records-table tr.pending td { background: var(--cream); }
 
 /* Folha do plano (INU-10) */
 .plan { display: flex; flex-direction: column; gap: 16px; }
@@ -400,16 +402,16 @@ a.patient-name { color: var(--rind); }
 .plan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .plan-fields { display: flex; flex-wrap: wrap; gap: 14px; }
 .plan-fields .field input, .plan-fields .field select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
-.plan .summary-card h3 { font-size: 13px; font-weight: 600; color: #5e574f; }
+.plan .summary-card h3 { font-size: 13px; font-weight: 600; color: var(--soft-seed); }
 .plan-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; font-variant-numeric: tabular-nums; }
-.plan-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: #5e574f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-.plan-table td { padding: 8px 10px; border-top: 1px solid #efe9de; vertical-align: top; }
+.plan-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: var(--soft-seed); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.plan-table td { padding: 8px 10px; border-top: 1px solid var(--card-line); vertical-align: top; }
 .plan-table .num { text-align: right; }
 .plan-table .meal-row td { background: var(--light-green); border-top: 2px solid var(--card-line); }
 .meal-name { width: 100%; max-width: 360px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 600; color: var(--rind); background: #fff; }
 .grams { width: 80px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; text-align: right; }
-.grams[aria-invalid='true'] { border-color: #8a2f22; }
-.plan-table .subtotal td { font-weight: 600; color: #5e574f; }
+.grams[aria-invalid='true'] { border-color: var(--salmon); }
+.plan-table .subtotal td { font-weight: 600; color: var(--soft-seed); }
 .plan-table .day-total td { font-weight: 700; color: var(--rind); border-top: 2px solid var(--rind); }
 .food-picker { position: relative; max-width: 360px; }
 .food-picker input { width: 100%; padding: 7px 10px; border: 1px dashed var(--line); border-radius: 8px; font: inherit; font-weight: 400; }
@@ -419,7 +421,7 @@ a.patient-name { color: var(--rind); }
 .plan-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .plan-split { grid-template-columns: minmax(0, 1fr); } }
 .patient-plan { display: flex; flex-direction: column; gap: 12px; }
-.patient-meal { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #efe9de; }
+.patient-meal { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--card-line); }
 .patient-meal-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .patient-meal h4 { margin: 0; font-size: 15px; color: var(--rind); }
 .patient-meal-head .field { flex-direction: row; align-items: center; gap: 6px; }
@@ -439,7 +441,7 @@ a.patient-name { color: var(--rind); }
 .doc-fields input:not([type='file']), .doc-fields select, .doc-rename input, .doc-category select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
 .doc-list { list-style: none; margin: 0; padding: 0; }
 .doc-list.card { padding: 6px 22px; gap: 0; }
-.doc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid #efe9de; }
+.doc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--card-line); }
 .doc-list li:first-child { border-top: 0; }
 .doc-list li.given .doc-name { color: var(--rind); }
 .doc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -453,7 +455,7 @@ a.patient-name { color: var(--rind); }
 .doc-group h3 { margin: 0 0 2px; font-size: 14px; color: var(--rind); }
 
 /* Consent (INU-59): a warning that never blocks; honey, never red. */
-.pill-consent-missing { background: #fdf0d3; color: var(--seed); border: 1px solid var(--honey); }
+.pill-consent-missing { background: var(--cream); color: var(--seed); border: 1px solid var(--honey); }
 .pill-consent-requested { background: var(--cream); color: var(--seed); border: 1px solid var(--line); }
 .pill-consent-recorded { background: var(--light-green); color: var(--rind); }
 td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 12px; }
@@ -468,7 +470,7 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .consent-page article p { margin: 0; line-height: 1.55; }
 .consent-page .button { align-self: flex-start; }
 .consent-brand { margin: 0; font-weight: 700; color: var(--rind); text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; }
-.consent-provisional { align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: #fdf0d3; border: 1px solid var(--honey); font-size: 13px; font-weight: 600; }
+.consent-provisional { align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: var(--cream); border: 1px solid var(--honey); font-size: 13px; font-weight: 600; }
 .consent-form input[type='file'] { max-width: 100%; min-width: 0; font-size: 14px; }
 
 /* Plan PDF (INU-52), with the layout of the "Plano alimentar" template (INU-83, INU-114): A4, Nunito, reading text at
@@ -498,7 +500,7 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
   .print-cover { position: relative; z-index: 1; box-sizing: border-box; height: 297mm; padding: 30mm 15mm 18mm; overflow: hidden;
     display: flex; flex-direction: column; background: var(--cream); break-after: page; }
   .print-cover .print-logo { width: 38mm; height: auto; align-self: flex-start; }
-  .print-kicker { margin-top: 11mm !important; font-size: 12pt; font-weight: 800; color: var(--salmon); text-transform: uppercase; letter-spacing: 3pt; }
+  .print-kicker { margin-top: 11mm !important; font-size: 12pt; font-weight: 800; color: var(--rind); text-transform: uppercase; letter-spacing: 3pt; }
   .print-cover h1 { margin-top: 2mm; font-size: 48pt; line-height: 1.1; letter-spacing: -0.01em; }
   .print-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 8mm; margin-top: 10mm !important; padding: 6mm 8mm;
     border: 0.75pt solid var(--line); border-radius: 4mm; background: #fff; }
@@ -537,8 +539,8 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
   .print-meal h3 { font-size: 17pt; margin-bottom: 1.5mm; }
   .print-meal ul { margin: 0; padding: 0; list-style: none; }
   .print-meal li { padding: 1pt 0; }
-  .print-values { margin-top: 2mm !important; font-size: 11pt; color: #5e574f; }
-  .print-source { margin-top: 1.5mm !important; font-size: 10pt; color: #5e574f; }
+  .print-values { margin-top: 2mm !important; font-size: 11pt; color: var(--soft-seed); }
+  .print-source { margin-top: 1.5mm !important; font-size: 10pt; color: var(--soft-seed); }
 
   .print-note { margin-top: 5mm; padding: 6mm 8mm; border: 0.75pt solid var(--salmon); border-radius: 4mm; background: var(--light-salmon);
     white-space: pre-line; break-inside: avoid; }
@@ -558,17 +560,17 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 /* Cálculos (INU-78; one card per calculation since INU-85) */
 .needs-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; margin: 0; }
 .needs-results div { display: flex; flex-direction: column; gap: 2px; }
-.needs-results dt { font-size: 13px; font-weight: 600; color: #5e574f; }
+.needs-results dt { font-size: 13px; font-weight: 600; color: var(--soft-seed); }
 .needs-results dd { margin: 0; color: var(--seed); }
 .needs-macros { width: 100%; border-collapse: collapse; font-size: 14px; }
-.needs-macros th, .needs-macros td { text-align: left; padding: 8px 6px; border-top: 1px solid #efe9de; }
-.needs-macros th { font-weight: 600; color: #5e574f; }
+.needs-macros th, .needs-macros td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--card-line); }
+.needs-macros th { font-weight: 600; color: var(--soft-seed); }
 
 /* The Cálculos tab, one card per calculation; the targets at the top of the plan sheet (INU-85). Never red. */
 .needs-results-area { display: flex; flex-direction: column; gap: 10px; }
 .needs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .needs-card { gap: 6px; }
-.needs-card h4 { margin: 0; font-size: 13px; font-weight: 600; color: #5e574f; }
+.needs-card h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft-seed); }
 .needs-card p { margin: 0; color: var(--seed); }
 .plan-targets summary { cursor: pointer; }
 .plan-targets summary h3 { display: inline; }
@@ -576,7 +578,7 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .plan-targets h4 { margin: 14px 0 8px; font-size: 14px; color: var(--rind); }
 .plan-gap { margin: 0; padding: 2px 8px; white-space: nowrap; border-radius: 99px; color: var(--seed); font-variant-numeric: tabular-nums; }
 .gap-on { background: var(--light-green); color: var(--rind); }
-.gap-below, .gap-above { background: #fdf1d8; border: 1px solid var(--honey); }
+.gap-below, .gap-above { background: var(--cream); border: 1px solid var(--honey); }
 
 /* Agenda (INU-95): the home page, by day or by week */
 .agenda { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
@@ -600,10 +602,10 @@ td .pill-consent-missing { display: inline-block; margin-left: 8px; font-size: 1
 .appointment .link { padding: 2px 0; }
 .agenda-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
 .settings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.settings-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #efe9de; overflow-wrap: anywhere; }
+.settings-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--card-line); overflow-wrap: anywhere; }
 .settings-list .pill { margin-left: 8px; }
 /* Requests from the app waiting for her (INU-96): salmon edge, a human moment, never a text colour. */
-.requests { border-left: 4px solid #F28C7C; margin-bottom: 16px; }
+.requests { border-left: 4px solid var(--salmon); margin-bottom: 16px; }
 .decline { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .decline textarea { width: 100%; }
 @media (max-width: 520px) { .agenda { padding-left: 16px; padding-right: 16px; } }
